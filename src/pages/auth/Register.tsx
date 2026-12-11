@@ -6,24 +6,62 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 import { Logo } from '../../components/ui/Logo';
 import { ThemeToggle } from '../../components/ui/ThemeToggle';
 
+/** Formata dígitos no padrão brasileiro: (11) 99999-9999 ou (11) 3333-4444 */
+const formatPhoneBR = (value: string): string => {
+  const digits = value.replace(/\D/g, '').slice(0, 11);
+  if (digits.length <= 2) return digits.length ? `(${digits}` : '';
+  if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+  if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+};
+
+/** Remove espaços extras: "  joão   da  silva " → "joão da silva" */
+const normalizeSpaces = (value: string) => value.trim().replace(/\s+/g, ' ');
+
 export const Register: React.FC = () => {
-  const [name, setName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  
+
   const navigate = useNavigate();
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
 
-    // 1. Criar Auth User no Supabase
+    const first = normalizeSpaces(firstName);
+    const last = normalizeSpaces(lastName);
+    const fullName = `${first} ${last}`;
+    const phoneDigits = phone.replace(/\D/g, '');
+
+    if (!first || !last) {
+      setError('Informe seu nome e sobrenome.');
+      return;
+    }
+
+    if (phoneDigits.length < 10 || phoneDigits.length > 11) {
+      setError('Informe um telefone válido com DDD, ex: (11) 99999-9999.');
+      return;
+    }
+
+    setLoading(true);
+
+    // 1. Criar Auth User no Supabase (nome e telefone também nos metadados)
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email,
       password,
+      options: {
+        data: {
+          full_name: fullName,
+          first_name: first,
+          last_name: last,
+          phone,
+        },
+      },
     });
 
     if (authError) {
@@ -38,7 +76,8 @@ export const Register: React.FC = () => {
         .from('users')
         .insert({
           id: authData.user.id,
-          full_name: name,
+          full_name: fullName,
+          phone,
           email: email,
           role: 'client',
           must_change_password: false
@@ -56,7 +95,7 @@ export const Register: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', minHeight: '100dvh', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-app)', padding: '2rem 0', position: 'relative' }}>
+    <div style={{ display: 'flex', minHeight: '100dvh', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-app)', padding: '2rem 1rem', position: 'relative' }}>
       <div style={{ position: 'absolute', top: '1.5rem', right: '1.5rem' }}>
         <ThemeToggle />
       </div>
@@ -78,14 +117,46 @@ export const Register: React.FC = () => {
 
         <form onSubmit={handleRegister} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           
+          <div className="m-stack-xs" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+            <div>
+              <label className="afic-label" htmlFor="register-first-name">Nome</label>
+              <input
+                id="register-first-name"
+                type="text"
+                required
+                autoComplete="given-name"
+                autoCapitalize="words"
+                value={firstName}
+                onChange={e => setFirstName(e.target.value)}
+                placeholder="Seu nome"
+              />
+            </div>
+            <div>
+              <label className="afic-label" htmlFor="register-last-name">Sobrenome</label>
+              <input
+                id="register-last-name"
+                type="text"
+                required
+                autoComplete="family-name"
+                autoCapitalize="words"
+                value={lastName}
+                onChange={e => setLastName(e.target.value)}
+                placeholder="Seu sobrenome"
+              />
+            </div>
+          </div>
+
           <div>
-            <label className="afic-label">Nome Completo</label>
-            <input 
-              type="text" 
+            <label className="afic-label" htmlFor="register-phone">Telefone / WhatsApp</label>
+            <input
+              id="register-phone"
+              type="tel"
               required
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="Seu nome"
+              inputMode="tel"
+              autoComplete="tel-national"
+              value={phone}
+              onChange={e => setPhone(formatPhoneBR(e.target.value))}
+              placeholder="(11) 99999-9999"
             />
           </div>
 
