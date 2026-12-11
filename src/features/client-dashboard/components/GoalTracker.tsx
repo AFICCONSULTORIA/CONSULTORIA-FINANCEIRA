@@ -300,13 +300,13 @@ export const GoalTracker: React.FC<GoalTrackerProps> = ({ targetUserId, readOnly
 
       {/* Modal */}
       {isModalOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '1rem' }}>
-          <div className="anim-fade-up" style={{ background: 'var(--bg-card)', padding: '2rem', borderRadius: 'var(--r-xl)', width: '100%', maxWidth: '400px', border: '1px solid var(--border-color)' }}>
+        <div className="app-modal-overlay" onClick={() => setIsModalOpen(false)}>
+          <div className="app-modal-sheet app-modal-sheet--scroll" role="dialog" aria-modal="true" style={{ padding: '2rem', maxWidth: '440px' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
               <h2 style={{ fontSize: '1.25rem', fontWeight: 800 }}>
                 {editingGoal ? 'Editar Meta' : 'Nova Meta'}
               </h2>
-              <button onClick={() => setIsModalOpen(false)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
+              <button type="button" aria-label="Fechar" onClick={() => setIsModalOpen(false)} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '0.5rem', margin: '-0.5rem' }}>
                 <X size={20} />
               </button>
             </div>

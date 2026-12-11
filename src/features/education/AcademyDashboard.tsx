@@ -235,7 +235,7 @@ export const AcademyDashboard: React.FC = () => {
   const progressPercent = Math.round((completedIds.length / ACADEMY_ITEMS.length) * 100);
 
   return (
-    <div className="container" style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem 6rem' }}>
+    <div className="container m-page" style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem 6rem' }}>
       
       {/* ── Header Executivo Bento ── */}
       <BentoCard colSpan={12} variant="brand" className="anim-fade-up" style={{ marginBottom: '2rem' }}>

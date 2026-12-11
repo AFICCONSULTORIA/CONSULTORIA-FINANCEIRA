@@ -437,4 +437,65 @@
   .dashboard__buckets-grid {
     grid-template-columns: 1fr;
   }
+
+  .dashboard__header-actions,
+  .dashboard__header-actions .afic-badge {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* KPIs em grade 2×2: o resumo do mês cabe em uma tela */
+  .afic-bento-grid.dashboard__kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .dashboard__kpis > .stat-card {
+    grid-column: span 1 !important;
+    padding: 1rem;
+    gap: 0.5rem;
+    border-radius: var(--r-lg);
+  }
+
+  .dashboard__kpis .stat-card__top {
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+
+  .dashboard__kpis .stat-card__label {
+    font-size: 0.66rem;
+    letter-spacing: 0.03em;
+    line-height: 1.3;
+  }
+
+  .dashboard__kpis .stat-card__icon-wrap {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--r-md);
+  }
+
+  .dashboard__kpis .stat-card__icon-wrap svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .dashboard__kpis .stat-card__main-value {
+    font-size: clamp(1rem, 4.6vw, 1.35rem);
+    letter-spacing: -0.02em;
+  }
+
+  .dashboard__kpis .stat-card__sub-value {
+    font-size: 0.85rem;
+  }
+
+  .dashboard__kpis .stat-card__footer-text {
+    font-size: 0.7rem;
+    line-height: 1.35;
+  }
+}
+
+@media (max-width: 340px) {
+  .afic-bento-grid.dashboard__kpis {
+    grid-template-columns: 1fr;
+  }
 }

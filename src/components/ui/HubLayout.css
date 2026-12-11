@@ -75,8 +75,66 @@
   min-width: 0;
 }
 
+.hub-layout__tabs {
+  position: relative; /* referência de offsetLeft para centralizar a aba ativa */
+}
+
 @media (max-width: 768px) {
   .hub-layout {
-    padding: 1rem var(--sp-4) 6.5rem;
+    /* o <main> já reserva espaço para a BottomNav */
+    padding: 1rem var(--sp-4) 1rem;
+    gap: 1.15rem;
   }
+
+  .hub-layout__header {
+    gap: 0.85rem;
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .hub-layout__subtitle {
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  /* Abas viram pílulas roláveis, com esmaecimento nas bordas indicando rolagem */
+  .hub-layout__tabs {
+    gap: 0.45rem;
+    margin: 0 calc(-1 * var(--sp-4));
+    padding: 0.1rem var(--sp-4) 0.25rem;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--sp-4);
+    -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--sp-4), #000 calc(100% - 1.75rem), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--sp-4), #000 calc(100% - 1.75rem), transparent 100%);
+  }
+
+  .hub-layout__tab {
+    scroll-snap-align: start;
+    min-height: 40px;
+    padding: 0.5rem 0.95rem;
+    border-radius: var(--r-full);
+    border: 1px solid var(--border-color);
+    border-bottom-width: 1px;
+    background: var(--bg-card);
+    font-size: 0.84rem;
+  }
+
+  .hub-layout__tab--active {
+    border-color: var(--brand-primary);
+    border-bottom-color: var(--brand-primary);
+    background: rgba(234, 179, 8, 0.12);
+  }
+
+  .hub-layout__tab:hover {
+    background: var(--bg-card);
+  }
+
+  .hub-layout__tab--active:hover {
+    background: rgba(234, 179, 8, 0.12);
+  }
+}
+
+[data-theme='light'] .hub-layout__tab--active {
+  color: var(--brand-primary-dark);
 }

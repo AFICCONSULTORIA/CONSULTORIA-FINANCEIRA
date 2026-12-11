@@ -1,5 +1,5 @@
-import React from 'react';
-import { NavLink } from 'react-router-dom';
+import React, { useEffect, useRef } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import './HubLayout.css';
@@ -19,6 +19,18 @@ interface HubLayoutProps {
 }
 
 export const HubLayout: React.FC<HubLayoutProps> = ({ title, subtitle, tabs, children }) => {
+  const tabsRef = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+
+  // No celular as abas rolam na horizontal: mantém a aba ativa sempre visível.
+  useEffect(() => {
+    const nav = tabsRef.current;
+    const active = nav?.querySelector<HTMLElement>('.hub-layout__tab--active');
+    if (!nav || !active || nav.scrollWidth <= nav.clientWidth) return;
+    const target = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+    nav.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+  }, [pathname]);
+
   return (
     <div className="hub-layout container anim-fade-up">
       <header className="hub-layout__header">
@@ -27,7 +39,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({ title, subtitle, tabs, chi
           <p className="hub-layout__subtitle">{subtitle}</p>
         </div>
 
-        <nav className="hub-layout__tabs" aria-label={`Navegação de ${title}`}>
+        <nav ref={tabsRef} className="hub-layout__tabs" aria-label={`Navegação de ${title}`}>
           {tabs.map((tab) => {
             const Icon = tab.icon;
             return (

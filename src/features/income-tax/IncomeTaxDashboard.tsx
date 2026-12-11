@@ -239,7 +239,7 @@ export const IncomeTaxDashboard: React.FC = () => {
   });
 
   return (
-    <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '2rem 1.5rem 6rem' }}>
+    <div className="m-page" style={{ maxWidth: '1100px', margin: '0 auto', padding: '2rem 1.5rem 6rem' }}>
       
       {/* Header Banner */}
       <div style={{ 

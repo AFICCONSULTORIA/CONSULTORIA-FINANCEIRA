@@ -159,7 +159,7 @@ export const TaxDocumentModal: React.FC<TaxDocumentModalProps> = ({
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="m-stack-xs" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
             <div>
               <label className="afic-label">Categoria Dedução *</label>
               <select 
@@ -178,7 +178,8 @@ export const TaxDocumentModal: React.FC<TaxDocumentModalProps> = ({
             <div>
               <label className="afic-label">Valor do Recibo (R$) *</label>
               <input 
-                type="text" 
+                type="text"
+                inputMode="numeric"
                 className="afic-input"
                 placeholder="0,00"
                 value={amountStr} 
@@ -196,7 +197,7 @@ export const TaxDocumentModal: React.FC<TaxDocumentModalProps> = ({
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="m-stack-xs" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
             <div>
               <label className="afic-label">Prestador / Instituição (CNPJ/CPF)</label>
               <input 

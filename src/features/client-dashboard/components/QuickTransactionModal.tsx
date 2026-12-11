@@ -134,35 +134,11 @@ export const QuickTransactionModal: React.FC<QuickTransactionModalProps> = ({
   const categories = type === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.7)',
-        backdropFilter: 'blur(6px)',
-        WebkitBackdropFilter: 'blur(6px)',
-        zIndex: 9999,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '1rem',
-        animation: 'fadeIn 0.2s ease-out',
-      }}
-      onClick={onClose}
-    >
+    <div className="app-modal-overlay" onClick={onClose}>
       <div
-        style={{
-          background: 'var(--bg-card)',
-          borderRadius: 'var(--r-xl)',
-          border: '1px solid var(--border-color)',
-          boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
-          width: '100%',
-          maxWidth: '520px',
-          maxHeight: '90vh',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-        }}
+        className="app-modal-sheet"
+        role="dialog"
+        aria-modal="true"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -204,7 +180,7 @@ export const QuickTransactionModal: React.FC<QuickTransactionModalProps> = ({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} style={{ padding: '1.5rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <form onSubmit={handleSubmit} className="app-modal-body" style={{ padding: '1.5rem', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Seletor Tipo: Despesa ou Receita */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
             <button
@@ -287,7 +263,7 @@ export const QuickTransactionModal: React.FC<QuickTransactionModalProps> = ({
             />
 
             {/* Sugestões rápidas */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.5rem' }}>
+            <div className="quick-chips" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.5rem' }}>
               {suggestions.map((sug) => (
                 <button
                   key={sug}
@@ -311,7 +287,7 @@ export const QuickTransactionModal: React.FC<QuickTransactionModalProps> = ({
           </div>
 
           {/* Categoria e Forma de Pagamento */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+          <div className="m-stack-xs" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
             <div>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
                 <Tag size={13} /> Categoria
@@ -364,7 +340,7 @@ export const QuickTransactionModal: React.FC<QuickTransactionModalProps> = ({
           </div>
 
           {/* Data e Status */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '0.75rem' }}>
+          <div className="m-stack-xs" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '0.75rem' }}>
             <div>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.35rem' }}>
                 <Calendar size={13} /> Data do Lançamento

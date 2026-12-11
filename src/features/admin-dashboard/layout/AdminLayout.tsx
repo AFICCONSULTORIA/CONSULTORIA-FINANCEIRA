@@ -6,11 +6,11 @@ import { BottomNav } from '../../../components/layout/BottomNav';
 
 export const AdminLayout: React.FC = () => {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', background: 'var(--bg-app)' }}>
+    <div className="client-shell">
       <MobileHeader />
-      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
+      <div className="client-shell__body">
         <AdminSidebar />
-        <main style={{ flex: 1, overflowY: 'auto', paddingBottom: '5.5rem' }}>
+        <main className="client-shell__main">
           <Outlet />
         </main>
       </div>

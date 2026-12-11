@@ -374,7 +374,7 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
   if (!isOpen) return null;
 
   return (
-    <div 
+    <div className="pf-sim-overlay"
       style={{ 
         zIndex: 999999,
         position: 'fixed',
@@ -391,7 +391,7 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
       aria-modal="true"
       aria-labelledby="simulator-modal-title"
     >
-      <div 
+      <div className="pf-sim-dialog"
         style={{ 
           maxWidth: '1100px', 
           width: '100%', 

@@ -45,8 +45,11 @@ export const MoneyInput: React.FC<MoneyInputProps> = ({ value, onChange, placeho
     <div className="money-input-wrap" style={style}>
       <span className="money-input-prefix">R$</span>
       <input 
-        type="text" 
-        value={value} 
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        enterKeyHint="done"
+        value={value}
         onChange={handleChange} 
         placeholder={placeholder} 
         maxLength={17}

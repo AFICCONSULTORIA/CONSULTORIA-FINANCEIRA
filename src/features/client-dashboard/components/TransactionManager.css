@@ -577,7 +577,7 @@
 }
 
 .tx-dropdown-select:focus { border-color: var(--brand-primary); }
-.tx-dropdown-select option { background-color: #161B22; color: #F0F6FC; }
+.tx-dropdown-select option { background-color: var(--bg-card-solid); color: var(--text-primary); }
 
 .tx-btn-clear-filters {
   display: inline-flex;
@@ -1141,7 +1141,7 @@
 }
 
 .tx-dense-table th {
-  background: #161B22;
+  background: var(--bg-card-solid);
   padding: 0.85rem 1rem;
   font-size: 0.75rem;
   font-weight: 800;
@@ -1167,20 +1167,10 @@
 /* ─────────────────────────────────────────────────────────────
    8. Modals Redesenhados
    ───────────────────────────────────────────────────────────── */
-.tx-modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.82);
-  backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 99999;
-  padding: 1rem;
-}
+/* .tx-modal-overlay e o comportamento bottom-sheet mobile vivem em src/styles/mobile.css */
 
 .tx-modal-dialog {
-  background: #161B22;
+  background: var(--bg-card-solid);
   border: 1px solid var(--border-color);
   border-radius: var(--r-xl);
   padding: 1.75rem;
@@ -1364,8 +1354,8 @@
 }
 
 .tx-field-input option {
-  background-color: #161B22;
-  color: #F0F6FC;
+  background-color: var(--bg-card-solid);
+  color: var(--text-primary);
 }
 
 .tx-form-grid-2 {
@@ -1600,15 +1590,13 @@
     grid-template-columns: 1fr;
   }
 
-  .tx-modal-overlay {
-    align-items: flex-end;
-    padding: 0;
+  /* Detalhamento em tabela: rola na horizontal em vez de cortar colunas */
+  .tx-table-view-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
-  .tx-modal-dialog {
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
-    max-height: 85vh;
-    padding: 1.25rem 1.25rem 2.5rem;
+  .tx-dense-table {
+    min-width: 720px;
   }
 }

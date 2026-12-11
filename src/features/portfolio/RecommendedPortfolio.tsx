@@ -732,7 +732,7 @@ export const RecommendedPortfolio: React.FC = () => {
             </div>
 
             <form onSubmit={handleSaveAsset} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div className="m-stack-xs" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
                   <label className="afic-label">Ticker *</label>
                   <input type="text" className="afic-input" value={formTicker} onChange={e => setFormTicker(e.target.value)} required />
@@ -750,7 +750,7 @@ export const RecommendedPortfolio: React.FC = () => {
                 <input type="text" className="afic-input" value={formName} onChange={e => setFormName(e.target.value)} required />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
+              <div className="m-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
                 <div>
                   <label className="afic-label">Preço Atual (R$)</label>
                   <input type="number" step="any" className="afic-input" value={formCurrentPrice} onChange={e => setFormCurrentPrice(e.target.value)} />
@@ -765,7 +765,7 @@ export const RecommendedPortfolio: React.FC = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
+              <div className="m-stack" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
                 <div>
                   <label className="afic-label">P/L ou P/VP</label>
                   <input type="text" className="afic-input" value={formPlPvP} onChange={e => setFormPlPvP(e.target.value)} />

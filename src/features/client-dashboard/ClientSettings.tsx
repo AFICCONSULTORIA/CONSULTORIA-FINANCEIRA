@@ -95,7 +95,7 @@ export const ClientSettings: React.FC = () => {
   const isCancelled = !isActuallyActive && (subscriptionStatus === 'cancelled' || Boolean(subscriptionCanceledAt));
 
   return (
-    <div className="container anim-fade-up" style={{ padding: '2rem 1.5rem', maxWidth: '820px', margin: '0 auto' }}>
+    <div className="container anim-fade-up m-page" style={{ padding: '2rem 1.5rem', maxWidth: '820px', margin: '0 auto' }}>
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '2rem' }}>
         <div style={{ background: 'rgba(16, 185, 129, 0.15)', padding: '0.75rem', borderRadius: 'var(--r-md)' }}>

@@ -253,8 +253,8 @@ export const ClientDashboard: React.FC = () => {
         className="anim-fade-up"
       />
 
-      {/* ── CAMADA 2: Panorama em 4 KPIs (Bento Grid) ── */}
-      <BentoGrid className="anim-fade-up">
+      {/* ── CAMADA 2: Panorama em 4 KPIs (Bento Grid) — 2×2 compacto no celular ── */}
+      <BentoGrid className="anim-fade-up dashboard__kpis">
         <BentoStat
           colSpan={3}
           label="Patrimônio Acumulado"

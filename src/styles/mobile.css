@@ -1,0 +1,368 @@
+/* ============================================================
+   AFIC — Camada global de responsividade mobile
+   Carregada sempre (via index.css), independente da rota/chunk.
+   Breakpoints: 768px (nav mobile) · 640px (telas pequenas) · 380px (compactos)
+   ============================================================ */
+
+:root {
+  /* Cromo de navegação (header/bottom nav/drawer) sensível ao tema */
+  --chrome-bg: rgba(10, 10, 12, 0.92);
+  --chrome-shadow: 0 -8px 30px rgba(0, 0, 0, 0.5);
+  --bottom-nav-h: 64px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+[data-theme='light'] {
+  --chrome-bg: rgba(255, 255, 255, 0.94);
+  --chrome-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Remove o atraso de 300ms do toque e o zoom por duplo toque em controles */
+a, button, input, select, textarea, label, [role='button'] {
+  touch-action: manipulation;
+}
+
+img, video, canvas {
+  max-width: 100%;
+}
+
+/* ============================================================
+   Layout do Cliente
+   ============================================================ */
+.client-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--bg-app);
+}
+
+.client-shell__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.client-shell__main {
+  flex: 1;
+  min-width: 0; /* impede que filhos largos (tabelas/gráficos) estourem a tela */
+  overflow-x: clip;
+  padding-bottom: 2rem;
+}
+
+/* Gráficos Recharts nunca devem forçar largura mínima */
+.recharts-responsive-container,
+.recharts-wrapper {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* ============================================================
+   Sistema de Modais compartilhado (.tx-modal-overlay / .tx-modal)
+   Antes vivia apenas no CSS de Lançamentos (carregado sob demanda),
+   deixando os modais de Dívidas, Carteira, IR e Academia sem estilo.
+   ============================================================ */
+.tx-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  padding: 1rem;
+  overscroll-behavior: contain;
+  animation: fadeIn 0.2s ease both;
+}
+
+.tx-modal {
+  background: var(--bg-card-solid);
+  border: 1px solid var(--border-color);
+  border-radius: var(--r-xl);
+  padding: 1.75rem;
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  position: relative;
+  color: var(--text-primary);
+}
+
+/* Modais "app-like" que eram 100% inline (lançamento rápido, metas) */
+.app-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 99999; /* acima da BottomNav (9999) e do botão de suporte */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overscroll-behavior: contain;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.app-modal-sheet {
+  background: var(--bg-card-solid);
+  border-radius: var(--r-xl);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.app-modal-sheet--scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Alça visual do bottom sheet (só aparece no mobile) */
+.tx-modal::before,
+.tx-modal-dialog::before,
+.app-modal-sheet::before {
+  content: none;
+}
+
+/* ============================================================
+   Utilitários responsivos
+   Use em elementos com grid inline: as regras usam !important
+   justamente para vencer `style={{ gridTemplateColumns }}`.
+   ============================================================ */
+.m-scroll-x {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  max-width: 100%;
+}
+
+/* ============================================================
+   ≤ 768px — Tablets em pé e celulares
+   ============================================================ */
+@media (max-width: 768px) {
+  .client-shell__main {
+    padding-bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 1.5rem);
+  }
+
+  .container {
+    padding-left: var(--sp-4);
+    padding-right: var(--sp-4);
+  }
+
+  /* Páginas avulsas (IR, Academia, Conta) com padding inline de desktop */
+  .m-page {
+    padding: 1rem var(--sp-4) 1rem !important;
+  }
+
+  /* Dentro de um hub o padding já vem do .hub-layout */
+  .hub-layout__content .m-page {
+    padding: 0 !important;
+  }
+
+  /* Modais viram bottom sheet: sobem de baixo, largura total, alcance do polegar */
+  .tx-modal-overlay,
+  .app-modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+    padding-top: calc(var(--safe-top) + 2rem);
+  }
+
+  .tx-modal,
+  .tx-modal-dialog,
+  .app-modal-sheet {
+    max-width: 100% !important;
+    width: 100% !important;
+    max-height: calc(100dvh - var(--safe-top) - 2rem) !important;
+    border-radius: var(--r-xl) var(--r-xl) 0 0 !important;
+    border-bottom: none;
+    animation: sheetUp 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+
+  .tx-modal,
+  .tx-modal-dialog {
+    padding: 1.25rem 1.25rem calc(1.5rem + var(--safe-bottom)) !important;
+  }
+
+  .app-modal-sheet--scroll {
+    padding: 1.5rem 1.25rem calc(1.5rem + var(--safe-bottom)) !important;
+  }
+
+  .tx-modal::before,
+  .tx-modal-dialog::before,
+  .app-modal-sheet::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 4px;
+    border-radius: var(--r-full);
+    background: var(--text-muted);
+    opacity: 0.45;
+    margin: -0.35rem auto 0.85rem;
+    flex-shrink: 0;
+  }
+
+  .app-modal-sheet:not(.app-modal-sheet--scroll)::before {
+    margin: 0.6rem auto 0;
+  }
+
+  .app-modal-body {
+    padding: 1.25rem 1.25rem calc(1.25rem + var(--safe-bottom)) !important;
+    overscroll-behavior: contain;
+  }
+
+  /* Chips de sugestão rápida: alvo de toque ≥ 36px */
+  .quick-chips {
+    gap: 0.45rem !important;
+  }
+
+  .quick-chips > button {
+    padding: 0.45rem 0.85rem !important;
+    font-size: 0.8rem !important;
+    min-height: 36px !important;
+  }
+
+  /* Drawer de navegação respeita notch e indicador de home */
+  .mobile-drawer {
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  /* Simulador da Carteira: tela cheia no celular */
+  .pf-sim-overlay {
+    padding: 0 !important;
+    align-items: stretch !important;
+  }
+
+  .pf-sim-dialog {
+    max-height: none !important;
+    min-height: 100dvh;
+    border-radius: 0 !important;
+    border: none !important;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  /* Botões de rodapé dos modais: área de toque confortável */
+  .tx-modal button,
+  .tx-modal-dialog button,
+  .app-modal-sheet button {
+    min-height: 44px;
+  }
+}
+
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+/* ============================================================
+   ≤ 640px — Celulares
+   ============================================================ */
+@media (max-width: 640px) {
+  /* 16px evita o zoom automático do iOS ao focar um campo */
+  input:not([type='range']):not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Empilha grids inline em uma coluna */
+  .m-stack {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Grids de 3+ colunas viram 2 colunas */
+  .m-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  /* Linhas flex que devem virar coluna */
+  .m-col {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .m-full {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  /* Valores monetários longos quebram em vez de estourar o card */
+  .stat-card__main-value {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ============================================================
+   ≤ 380px — Celulares compactos (iPhone SE, Galaxy A0x)
+   ============================================================ */
+@media (max-width: 420px) {
+  /* Pares de campos (ex.: Categoria | Pagamento) empilham só em telas estreitas */
+  .m-stack-xs {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .m-cols-2 {
+    grid-template-columns: 1fr !important;
+  }
+
+  .container {
+    padding-left: var(--sp-3);
+    padding-right: var(--sp-3);
+  }
+}
+
+/* ============================================================
+   Telas de toque: o :hover "gruda" após o toque — neutraliza
+   os efeitos de elevação dos cards e dá feedback no :active.
+   ============================================================ */
+@media (hover: none) {
+  .stat-card:hover,
+  .dash-card:hover,
+  .afic-card:hover,
+  .afic-bento-card:hover,
+  .afic-bento-card--interactive:hover,
+  .tx-modern-card:hover {
+    transform: none !important;
+  }
+
+  .afic-bento-card--interactive:active,
+  .tx-modern-card:active,
+  .dash-card:active {
+    transform: scale(0.985) !important;
+    transition-duration: 80ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tx-modal,
+  .tx-modal-dialog,
+  .app-modal-sheet {
+    animation: none !important;
+  }
+}
