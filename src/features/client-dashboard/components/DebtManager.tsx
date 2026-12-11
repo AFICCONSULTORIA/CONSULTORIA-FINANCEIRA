@@ -13,6 +13,7 @@ import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { MoneyInput } from '../../../components/ui/MoneyInput';
 import toast from 'react-hot-toast';
+import { useConfirm } from '../../../components/ui/ConfirmDialog';
 import './DebtManager.css';
 
 interface DebtManagerProps {
@@ -34,6 +35,7 @@ export const DebtManager: React.FC<DebtManagerProps> = ({
   targetUserId,
   readOnly = false
 }) => {
+  const confirmAction = useConfirm();
   const [debts, setDebts] = useState<ClientDebt[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedType, setSelectedType] = useState<string>('todos');
@@ -204,9 +206,12 @@ export const DebtManager: React.FC<DebtManagerProps> = ({
   };
 
   const handleDeleteDebt = async (debt: ClientDebt) => {
-    if (!window.confirm(`Deseja realmente excluir ou registrar a quitação de "${debt.name}"?`)) {
-      return;
-    }
+    const ok = await confirmAction({
+      title: 'Excluir ou quitar dívida',
+      message: `Deseja realmente excluir ou registrar a quitação de "${debt.name}"?`,
+      confirmLabel: 'Confirmar',
+    });
+    if (!ok) return;
 
     try {
       await openFinanceService.deleteDebt(debt.id, effectiveUserId);

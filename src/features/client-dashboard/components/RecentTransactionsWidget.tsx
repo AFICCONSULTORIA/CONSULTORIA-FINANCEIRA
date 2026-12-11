@@ -10,6 +10,7 @@ import {
   useTransactionMutations
 } from '../../../hooks/useTransactions';
 import { QuickTransactionModal } from './QuickTransactionModal';
+import { useConfirm } from '../../../components/ui/ConfirmDialog';
 
 interface RecentTransactionsWidgetProps {
   userId?: string;
@@ -21,6 +22,7 @@ export const RecentTransactionsWidget: React.FC<RecentTransactionsWidgetProps> =
   limit = 5 
 }) => {
   const { user } = useAuth();
+  const confirmAction = useConfirm();
   const effectiveUserId = userId || user?.id;
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -49,7 +51,12 @@ export const RecentTransactionsWidget: React.FC<RecentTransactionsWidgetProps> =
 
   const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (window.confirm('Deseja excluir este lançamento?')) {
+    const ok = await confirmAction({
+      title: 'Excluir lançamento',
+      message: 'Deseja excluir este lançamento?',
+      confirmLabel: 'Excluir',
+    });
+    if (ok) {
       await deleteTransaction.mutateAsync(id);
     }
   };

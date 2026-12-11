@@ -5,12 +5,12 @@ import { Button } from '../../../components/ui/Button';
 export interface EducationItem {
   id: string;
   title: string;
-  category: 'Fundamentos' | 'Baldes' | 'Renda Fixa' | 'FIIs' | 'Ações' | 'Internacional';
+  category: 'Fundamentos' | 'Baldes' | 'Renda Fixa' | 'FIIs' | 'Ações' | 'Internacional' | 'Planejamento';
   duration: string;
   level: 'Iniciante' | 'Intermediário' | 'Avançado';
   type: 'video' | 'card';
   summary: string;
-  videoUrl?: string; // YouTube embed URL or similar
+  videoUrl?: string;
   contentPoints: string[];
   keyTakeaway: string;
 }
@@ -31,14 +31,14 @@ export const EducationCardModal: React.FC<EducationCardModalProps> = ({
   if (!item) return null;
 
   return (
-    <div className="tx-modal-overlay" style={{ zIndex: 1100, backdropFilter: 'blur(10px)' }}>
+    <div className="tx-modal-overlay" style={{ zIndex: 1100, backdropFilter: 'blur(12px)' }} role="dialog" aria-modal="true" aria-labelledby="education-modal-title">
       <div className="tx-modal anim-fade-up" style={{ maxWidth: '680px', width: '95%', maxHeight: '90vh', overflowY: 'auto' }}>
         
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem' }}>
           <div>
             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.5rem' }}>
-              <span className="afic-badge afic-badge--info" style={{ textTransform: 'uppercase', fontSize: '0.7rem', letterSpacing: '0.5px' }}>
+              <span className="afic-badge afic-badge--brand" style={{ textTransform: 'uppercase', fontSize: '0.7rem', letterSpacing: '0.5px' }}>
                 {item.category}
               </span>
               <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
@@ -48,13 +48,14 @@ export const EducationCardModal: React.FC<EducationCardModalProps> = ({
                 • {item.level}
               </span>
             </div>
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2 }}>
+            <h2 id="education-modal-title" style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.25 }}>
               {item.title}
             </h2>
           </div>
           <button 
             onClick={onClose} 
             style={{ background: 'var(--bg-input)', border: 'none', color: 'var(--text-muted)', padding: '0.5rem', borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            aria-label="Fechar modal"
           >
             <X size={20} />
           </button>
@@ -73,22 +74,34 @@ export const EducationCardModal: React.FC<EducationCardModalProps> = ({
           </div>
         ) : (
           <div style={{ 
-            padding: '1.5rem', 
-            background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.15), rgba(139, 92, 246, 0.15))', 
+            padding: '1.25rem 1.5rem', 
+            background: 'var(--grad-surface)', 
             borderRadius: 'var(--r-md)', 
-            border: '1px solid rgba(6, 182, 212, 0.3)',
+            border: '1px solid var(--border-brand)',
             marginBottom: '1.5rem',
             display: 'flex',
             alignItems: 'center',
             gap: '1rem'
           }}>
-            <div style={{ padding: '0.75rem', borderRadius: 'var(--r-md)', background: 'var(--brand-primary)', color: '#fff' }}>
-              <BookOpen size={28} />
+            <div style={{ 
+              width: '44px',
+              height: '44px',
+              borderRadius: 'var(--r-md)', 
+              background: 'var(--grad-brand)', 
+              color: '#0A0A0C',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0
+            }}>
+              <BookOpen size={22} />
             </div>
             <div>
-              <h4 style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.25rem' }}>Pílula de Conhecimento AFIC</h4>
-              <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', margin: 0 }}>
-                Conceitos práticos simplificados para tomada de decisão patrimonial.
+              <h4 style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.2rem', fontSize: '0.95rem' }}>
+                Pílula Estratégica AFIC Consultoria
+              </h4>
+              <p style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', margin: 0 }}>
+                Conceito descomplicado com foco em eficiência, rentabilidade real e autonomia.
               </p>
             </div>
           </div>
@@ -96,20 +109,20 @@ export const EducationCardModal: React.FC<EducationCardModalProps> = ({
 
         {/* Summary */}
         <div style={{ marginBottom: '1.5rem' }}>
-          <p style={{ fontSize: '1rem', color: 'var(--text-primary)', lineHeight: 1.6, fontWeight: 500 }}>
+          <p style={{ fontSize: '0.975rem', color: 'var(--text-primary)', lineHeight: 1.6, fontWeight: 500 }}>
             {item.summary}
           </p>
         </div>
 
         {/* Key Content Points */}
-        <div style={{ background: 'var(--bg-input)', padding: '1.25rem', borderRadius: 'var(--r-md)', marginBottom: '1.5rem' }}>
-          <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Sparkles size={18} color="var(--brand-primary)" /> Pontos-Chave
+        <div style={{ background: 'var(--bg-input)', padding: '1.25rem', borderRadius: 'var(--r-md)', marginBottom: '1.5rem', border: '1px solid var(--border-color)' }}>
+          <h4 style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <Sparkles size={16} color="var(--brand-primary)" /> Pontos Essenciais
           </h4>
-          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+          <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
             {item.contentPoints.map((pt, idx) => (
-              <li key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-                <CheckCircle2 size={16} color="var(--success)" style={{ marginTop: '0.2rem', flexShrink: 0 }} />
+              <li key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.6rem', fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                <CheckCircle2 size={16} color="var(--success)" style={{ marginTop: '0.15rem', flexShrink: 0 }} />
                 <span>{pt}</span>
               </li>
             ))}
@@ -119,21 +132,21 @@ export const EducationCardModal: React.FC<EducationCardModalProps> = ({
         {/* Key Takeaway Box */}
         <div style={{ 
           padding: '1rem 1.25rem', 
-          background: 'rgba(245, 158, 11, 0.1)', 
-          borderLeft: '4px solid var(--warning)', 
+          background: 'rgba(234, 179, 8, 0.08)', 
+          borderLeft: '4px solid var(--brand-primary)', 
           borderRadius: '4px', 
           marginBottom: '1.5rem' 
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--warning)', fontWeight: 700, fontSize: '0.85rem', marginBottom: '0.25rem' }}>
-            <Lightbulb size={16} /> CONCLUSÃO PRÁTICA
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--brand-primary)', fontWeight: 700, fontSize: '0.825rem', marginBottom: '0.35rem' }}>
+            <Lightbulb size={16} /> CONCLUSÃO PRÁTICA DO CONSULTOR
           </div>
-          <p style={{ fontSize: '0.9rem', color: 'var(--text-primary)', margin: 0, fontWeight: 500 }}>
+          <p style={{ fontSize: '0.925rem', color: 'var(--text-primary)', margin: 0, fontWeight: 600, lineHeight: 1.45 }}>
             {item.keyTakeaway}
           </p>
         </div>
 
         {/* Actions */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '1rem', borderTop: '1px solid var(--border-color)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '1rem', borderTop: '1px solid var(--border-color)', gap: '1rem' }}>
           <Button variant="outline" onClick={onClose}>
             Fechar
           </Button>

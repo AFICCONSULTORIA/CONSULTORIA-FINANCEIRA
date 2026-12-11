@@ -53,7 +53,7 @@ export const BucketCalculator: React.FC = () => {
           .from('financial_profiles')
           .select('monthly_income, buckets')
           .eq('user_id', user.id)
-          .single();
+          .maybeSingle();
 
         if (data) {
           if (data.monthly_income > 0) {

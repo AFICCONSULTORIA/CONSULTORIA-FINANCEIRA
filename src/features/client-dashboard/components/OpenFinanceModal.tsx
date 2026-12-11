@@ -11,6 +11,7 @@ import {
 import type { BankConnection, SupportedBank } from '../../../types/openFinance';
 import { PluggyConnect } from 'react-pluggy-connect';
 import toast from 'react-hot-toast';
+import { useConfirm } from '../../../components/ui/ConfirmDialog';
 import './OpenFinanceModal.css';
 
 interface OpenFinanceModalProps {
@@ -26,6 +27,7 @@ export const OpenFinanceModal: React.FC<OpenFinanceModalProps> = ({
   onClose,
   onSuccess
 }) => {
+  const confirmAction = useConfirm();
   const [connections, setConnections] = useState<BankConnection[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'connections' | 'new'>('connections');
@@ -156,9 +158,12 @@ export const OpenFinanceModal: React.FC<OpenFinanceModalProps> = ({
 
   // Desconectar
   const handleDisconnect = async (conn: BankConnection) => {
-    if (!window.confirm(`Deseja revogar o consentimento e desconectar sua conta do ${conn.institution_name}?`)) {
-      return;
-    }
+    const ok = await confirmAction({
+      title: 'Desconectar instituição',
+      message: `Deseja revogar o consentimento e desconectar sua conta do ${conn.institution_name}?`,
+      confirmLabel: 'Desconectar',
+    });
+    if (!ok) return;
 
     try {
       await openFinanceService.disconnectBank(conn.id, userId);

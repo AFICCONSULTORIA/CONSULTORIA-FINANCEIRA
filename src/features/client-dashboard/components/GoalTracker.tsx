@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Target, Plus, Edit2, Trash2, X, AlertCircle } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
 import { useAuth } from '../../../context/AuthContext';
+import { useConfirm } from '../../../components/ui/ConfirmDialog';
 import toast from 'react-hot-toast';
 import { Card } from '../../../components/ui/Card';
 import { Button } from '../../../components/ui/Button';
@@ -23,6 +24,7 @@ interface GoalTrackerProps {
 
 export const GoalTracker: React.FC<GoalTrackerProps> = ({ targetUserId, readOnly = false }) => {
   const { user } = useAuth();
+  const confirmAction = useConfirm();
   const effectiveUserId = targetUserId || user?.id;
 
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -67,7 +69,7 @@ export const GoalTracker: React.FC<GoalTrackerProps> = ({ targetUserId, readOnly
   const importFromDiagnostic = async () => {
     setLoading(true);
     try {
-      const { data: profile, error } = await supabase.from('financial_profiles').select('raw_onboarding_data').eq('user_id', effectiveUserId).single();
+      const { data: profile, error } = await supabase.from('financial_profiles').select('raw_onboarding_data').eq('user_id', effectiveUserId).maybeSingle();
       if (error) throw error;
       
       const raw = profile?.raw_onboarding_data;
@@ -174,7 +176,12 @@ export const GoalTracker: React.FC<GoalTrackerProps> = ({ targetUserId, readOnly
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Deseja realmente excluir esta meta?')) return;
+    const ok = await confirmAction({
+      title: 'Excluir meta',
+      message: 'Deseja realmente excluir esta meta?',
+      confirmLabel: 'Excluir',
+    });
+    if (!ok) return;
     try {
       const { error } = await supabase.from('client_goals').delete().eq('id', id);
       if (error) throw error;

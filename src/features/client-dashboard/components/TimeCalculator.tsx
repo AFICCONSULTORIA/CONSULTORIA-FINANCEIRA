@@ -14,7 +14,7 @@ export const TimeCalculator: React.FC = () => {
   useEffect(() => {
     const fetchProfile = async () => {
       if (!user) return;
-      const { data } = await supabase.from('financial_profiles').select('monthly_income').eq('user_id', user.id).single();
+      const { data } = await supabase.from('financial_profiles').select('monthly_income').eq('user_id', user.id).maybeSingle();
       if (data && data.monthly_income > 0) {
         setIncome(data.monthly_income.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
       }

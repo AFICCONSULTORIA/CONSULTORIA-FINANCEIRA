@@ -16,7 +16,7 @@ export const PrivateRoute: React.FC<PrivateRouteProps> = ({
   requireOnboarding = false, 
   redirectIfOnboarded = false 
 }) => {
-  const { user, loading, role, hasCompletedOnboarding } = useAuth();
+  const { user, loading, role, realRole, hasCompletedOnboarding } = useAuth();
 
   if (loading) {
     return (
@@ -31,7 +31,9 @@ export const PrivateRoute: React.FC<PrivateRouteProps> = ({
   }
 
   if (allowedRole && role && role !== allowedRole) {
-    if (role === 'admin') {
+    if (realRole === 'admin' && allowedRole === 'admin') {
+      // Admin real sempre pode voltar ao painel /admin, mesmo com visão simulada ativa
+    } else if (role === 'admin') {
       // Admin tem passe livre em TODAS as rotas do sistema
     } else {
       if (role === 'consultant') return <Navigate to="/consultor" replace />;
@@ -40,10 +42,10 @@ export const PrivateRoute: React.FC<PrivateRouteProps> = ({
   }
 
   if (role === 'client') {
-    if (requireOnboarding && !hasCompletedOnboarding) {
+    if (requireOnboarding && !hasCompletedOnboarding && realRole !== 'admin') {
       return <Navigate to="/onboarding" replace />;
     }
-    if (redirectIfOnboarded && hasCompletedOnboarding) {
+    if (redirectIfOnboarded && hasCompletedOnboarding && realRole !== 'admin') {
       return <Navigate to="/client" replace />;
     }
   }

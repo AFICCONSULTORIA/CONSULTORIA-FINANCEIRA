@@ -1,30 +1,26 @@
 import React from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Users, FileText, Settings, LogOut, PieChart } from 'lucide-react';
+import { LogOut, Shield, LayoutDashboard } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
+import { CONSULTANT_NAV_GROUPS } from '../../../config/navigation';
 import { Logo } from '../../../components/ui/Logo';
 import { ThemeToggle } from '../../../components/ui/ThemeToggle';
 import '../../../components/layout/Sidebar.css';
 
-const SIDEBAR_LINKS = [
-  { to: '/consultor', icon: Users, label: 'Meus Clientes', exact: true },
-  { to: '/consultor/portfolio', icon: PieChart, label: 'Carteira AFIC' },
-  { to: '/consultor/reports', icon: FileText, label: 'Relatórios' },
-  { to: '/consultor/settings', icon: Settings, label: 'Configurações' },
-];
-
 export const ConsultantSidebar: React.FC = () => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { signOut } = useAuth();
+  const { signOut, realRole, setMockedRole } = useAuth();
 
   const handleLogout = async () => {
     await signOut();
     navigate('/login');
   };
 
+  const links = CONSULTANT_NAV_GROUPS.flatMap(g => g.items);
+
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" aria-label="Menu do consultor">
       <div className="sidebar__header">
         <div className="sidebar__logo">
           <Logo size={28} textSuffix="Consultor" />
@@ -32,13 +28,13 @@ export const ConsultantSidebar: React.FC = () => {
       </div>
 
       <nav className="sidebar__nav">
-        {SIDEBAR_LINKS.map(link => {
+        {links.map((link) => {
           const Icon = link.icon;
           const isActive = link.exact ? pathname === link.to : pathname.startsWith(link.to);
-          
+
           return (
             <NavLink
-              key={link.to}
+              key={link.id}
               to={link.to}
               className={`sidebar__link ${isActive ? 'sidebar__link--active' : ''}`}
             >
@@ -47,10 +43,41 @@ export const ConsultantSidebar: React.FC = () => {
             </NavLink>
           );
         })}
+
+        {realRole === 'admin' && (
+          <div className="sidebar__section" style={{ marginTop: '1rem' }}>
+            <span className="sidebar__section-title">Alternar Ambiente</span>
+            <div className="sidebar__section-items">
+              <NavLink
+                to="/admin"
+                onClick={() => setMockedRole?.(null)}
+                className={`sidebar__link ${pathname.startsWith('/admin') ? 'sidebar__link--active' : ''}`}
+              >
+                <Shield size={18} />
+                <span className="sidebar__link-text">Portal Admin</span>
+              </NavLink>
+              <NavLink
+                to="/client"
+                onClick={() => setMockedRole?.('client')}
+                className={`sidebar__link ${pathname.startsWith('/client') ? 'sidebar__link--active' : ''}`}
+              >
+                <LayoutDashboard size={18} />
+                <span className="sidebar__link-text">Visão Cliente</span>
+              </NavLink>
+            </div>
+          </div>
+        )}
       </nav>
 
-      <div className="sidebar__footer" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem' }}>
-        <button onClick={handleLogout} className="sidebar__link sidebar__link--danger" style={{ border: 'none', textAlign: 'left', cursor: 'pointer', background: 'transparent', flex: 1, padding: 0 }}>
+      <div
+        className="sidebar__footer"
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem' }}
+      >
+        <button
+          onClick={handleLogout}
+          className="sidebar__link sidebar__link--danger"
+          style={{ border: 'none', textAlign: 'left', cursor: 'pointer', background: 'transparent', flex: 1, padding: 0 }}
+        >
           <LogOut size={20} />
           <span>Sair</span>
         </button>

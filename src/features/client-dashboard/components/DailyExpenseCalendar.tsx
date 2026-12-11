@@ -120,7 +120,8 @@ export const DailyExpenseCalendar: React.FC<DailyExpenseCalendarProps> = ({ user
 
   const monthLabel = useMemo(() => {
     const dateObj = new Date(selectedYear, selectedMonth, 1);
-    return dateObj.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    const raw = dateObj.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    return raw.charAt(0).toUpperCase() + raw.slice(1);
   }, [selectedYear, selectedMonth]);
 
   // Níveis de calor visual
@@ -205,6 +206,20 @@ export const DailyExpenseCalendar: React.FC<DailyExpenseCalendarProps> = ({ user
         </div>
       </div>
 
+      {/* Banner sutil quando não há gastos registrados no mês */}
+      {!isLoading && totalExpenseMonth === 0 && (
+        <div className="expense-calendar__empty-banner">
+          <span>Nenhum gasto registrado em {monthLabel}.</span>
+          <button
+            type="button"
+            className="expense-calendar__empty-cta"
+            onClick={() => navigate('/client/dinheiro/lancamentos')}
+          >
+            Registrar em Lançamentos <ArrowUpRight size={14} />
+          </button>
+        </div>
+      )}
+
       {/* Grid do Calendário com Células Espaçosas */}
       <div className="expense-calendar__grid">
         {WEEKDAYS_SHORT.map((wd) => (
@@ -243,8 +258,13 @@ export const DailyExpenseCalendar: React.FC<DailyExpenseCalendarProps> = ({ user
           return (
             <div
               key={dateStr}
-              onClick={() => {
-                if (expenseAmount > 0) {
+              role="button"
+              tabIndex={0}
+              aria-label={`Dia ${dayNum}, ${expenseAmount > 0 ? formatFullCurrency(expenseAmount) + ' gastos' : 'sem gastos'}`}
+              onClick={() => setActiveDateStr(activeDateStr === dateStr ? null : dateStr)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
                   setActiveDateStr(activeDateStr === dateStr ? null : dateStr);
                 }
               }}
@@ -284,69 +304,80 @@ export const DailyExpenseCalendar: React.FC<DailyExpenseCalendarProps> = ({ user
       </div>
 
       {/* Popover Flutuante Detalhado ao Clicar */}
-      {activeDateStr && activeDayDetails && (
-        <div ref={popoverRef} className="expense-calendar__popover">
-          <div className="expense-calendar__popover-header">
-            <div>
-              <div className="expense-calendar__popover-date">
-                {new Date(activeDateStr + 'T12:00:00').toLocaleDateString('pt-BR', {
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'long',
-                })}
+      {activeDateStr && (
+        <>
+          <div className="expense-calendar__popover-backdrop" onClick={() => setActiveDateStr(null)} />
+          <div ref={popoverRef} className="expense-calendar__popover" role="dialog" aria-label="Detalhes do dia">
+            <div className="expense-calendar__popover-header">
+              <div>
+                <div className="expense-calendar__popover-date">
+                  {new Date(activeDateStr + 'T12:00:00').toLocaleDateString('pt-BR', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                  })}
+                </div>
+                <div className="expense-calendar__popover-total">
+                  {activeDayDetails ? (
+                    <>
+                      Total gasto no dia: <strong>{formatFullCurrency(activeDayDetails.totalExpense)}</strong>
+                    </>
+                  ) : (
+                    <span>Nenhum gasto registrado neste dia</span>
+                  )}
+                </div>
               </div>
-              <div className="expense-calendar__popover-total">
-                Total gasto no dia: <strong>{formatFullCurrency(activeDayDetails.totalExpense)}</strong>
-              </div>
+              <button
+                onClick={() => setActiveDateStr(null)}
+                className="expense-calendar__popover-close"
+                aria-label="Fechar"
+              >
+                <X size={18} />
+              </button>
             </div>
-            <button
-              onClick={() => setActiveDateStr(null)}
-              className="expense-calendar__popover-close"
-              aria-label="Fechar"
-            >
-              <X size={18} />
-            </button>
-          </div>
 
-          <div className="expense-calendar__popover-list">
-            {activeDayDetails.items.map((item) => (
-              <div key={item.id} className="expense-calendar__popover-item">
-                <div style={{ minWidth: 0 }}>
-                  <div className="expense-calendar__popover-item-desc" title={item.description}>
-                    {item.description}
-                  </div>
-                  <div className="expense-calendar__popover-item-cat">
-                    {item.category || 'Despesa'} {item.payment_method ? `• ${item.payment_method}` : ''}
-                  </div>
-                </div>
+            {activeDayDetails && (
+              <div className="expense-calendar__popover-list">
+                {activeDayDetails.items.map((item) => (
+                  <div key={item.id} className="expense-calendar__popover-item">
+                    <div style={{ minWidth: 0 }}>
+                      <div className="expense-calendar__popover-item-desc" title={item.description}>
+                        {item.description}
+                      </div>
+                      <div className="expense-calendar__popover-item-cat">
+                        {item.category || 'Despesa'} {item.payment_method ? `• ${item.payment_method}` : ''}
+                      </div>
+                    </div>
 
-                <div className="expense-calendar__popover-item-val">
-                  -{formatFullCurrency(Number(item.amount))}
-                </div>
+                    <div className="expense-calendar__popover-item-val">
+                      -{formatFullCurrency(Number(item.amount))}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
 
-          <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'flex-end' }}>
-            <button
-              type="button"
-              onClick={() => navigate('/client/expenses')}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: 'var(--brand-primary)',
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                cursor: 'pointer'
-              }}
-            >
-              Gerenciar em Lançamentos <ArrowUpRight size={13} />
-            </button>
+            <div style={{ marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                onClick={() => navigate('/client/dinheiro/lancamentos')}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: 'var(--brand-primary)',
+                  fontSize: '0.82rem',
+                  fontWeight: 700,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  cursor: 'pointer'
+                }}
+              >
+                {activeDayDetails ? 'Gerenciar em Lançamentos' : 'Registrar gasto em Lançamentos'} <ArrowUpRight size={14} />
+              </button>
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       {/* Legenda de Níveis de Gasto Grande e Legível */}

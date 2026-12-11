@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Upload, AlertCircle } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { supabase } from '../../../lib/supabase';
+import toast from 'react-hot-toast';
 
 export interface TaxDocument {
   id?: string;
@@ -117,7 +118,7 @@ export const TaxDocumentModal: React.FC<TaxDocumentModalProps> = ({
       onClose();
     } catch (err: any) {
       console.error('Erro ao salvar documento fiscal:', err);
-      alert(err.message || 'Erro ao enviar o comprovante.');
+      toast.error(err.message || 'Erro ao enviar o comprovante.');
     } finally {
       setSaving(false);
     }

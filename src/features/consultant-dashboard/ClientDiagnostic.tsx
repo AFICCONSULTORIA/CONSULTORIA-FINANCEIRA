@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { 
   ArrowLeft, Target, Shield, User, Loader2, Plus, CheckCircle, 
   Circle, Trash2, X, Edit2, MessageSquare, Send, Calendar, 
-  FileText, Copy, Check, MessageCircle, Sparkles, Activity
+  FileText, Copy, Check, MessageCircle, Sparkles, Activity, Briefcase
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -14,7 +14,13 @@ import { PortfolioInvestmentSimulatorModal } from '../portfolio/PortfolioInvestm
 import { supabase } from '../../lib/supabase';
 import toast from 'react-hot-toast';
 import { calculateHealthScore, getScoreStatus } from '../../utils/scoreCalculator';
-import { ClientExecutiveReportView } from './reports/ClientExecutiveReportView';
+const ClientExecutiveReportView = lazy(() =>
+  import('./reports/ClientExecutiveReportView').then(m => ({ default: m.ClientExecutiveReportView }))
+);
+import { ClientOnboardingDetailsModal } from './components/ClientOnboardingDetailsModal';
+import { AiFinancialAdvisorWidget } from '../client-dashboard/components/AiFinancialAdvisorWidget';
+import { getEmergencyMonths, getLiquidReserve } from '../../utils/liquidity';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
 
 interface ActionPlan {
   id: string;
@@ -176,12 +182,37 @@ const MESSAGE_TEMPLATES: MessageTemplate[] = [
   }
 ];
 
+type DiagnosticTab = 'diagnostic' | 'portfolio' | 'action_plan' | 'messages' | 'crm' | 'report';
+
+const TAB_TO_SLUG: Record<DiagnosticTab, string> = {
+  diagnostic: 'visao',
+  portfolio: 'carteira',
+  action_plan: 'plano',
+  messages: 'mensagens',
+  crm: 'reunioes',
+  report: 'relatorio',
+};
+
+const SLUG_TO_TAB: Record<string, DiagnosticTab> = {
+  visao: 'diagnostic',
+  carteira: 'portfolio',
+  plano: 'action_plan',
+  mensagens: 'messages',
+  reunioes: 'crm',
+  relatorio: 'report',
+};
+
 export const ClientDiagnostic: React.FC = () => {
   const navigate = useNavigate();
-  const { id } = useParams<{ id: string }>();
+  const confirmAction = useConfirm();
+  const { id, tab: urlTab } = useParams<{ id: string; tab?: string }>();
   
-  // Navigation Tabs
-  const [activeTab, setActiveTab] = useState<'diagnostic' | 'portfolio' | 'action_plan' | 'messages' | 'crm' | 'report'>('diagnostic');
+  // Navigation Tabs sincronizadas com a URL
+  const activeTab: DiagnosticTab = (urlTab && SLUG_TO_TAB[urlTab]) || 'diagnostic';
+  const setActiveTab = (nextTab: DiagnosticTab) => {
+    if (!id) return;
+    navigate(`/consultor/client/${id}/${TAB_TO_SLUG[nextTab]}`, { replace: true });
+  };
 
   const [loading, setLoading] = useState(true);
   const [clientInfo, setClientInfo] = useState<any>(null);
@@ -247,8 +278,8 @@ export const ClientDiagnostic: React.FC = () => {
   const fetchClientData = async (clientId: string) => {
     try {
       const [userRes, profileRes, planRes, messagesRes, notesRes] = await Promise.all([
-        supabase.from('users').select('*').eq('id', clientId).single(),
-        supabase.from('financial_profiles').select('*').eq('user_id', clientId).single(),
+        supabase.from('users').select('*').eq('id', clientId).maybeSingle(),
+        supabase.from('financial_profiles').select('*').eq('user_id', clientId).maybeSingle(),
         supabase.from('action_plans').select('*').eq('user_id', clientId).order('created_at', { ascending: true }),
         supabase.from('client_messages').select('*').eq('client_id', clientId).order('created_at', { ascending: false }),
         supabase.from('consultant_meeting_notes').select('*').eq('client_id', clientId).order('meeting_date', { ascending: false })
@@ -371,7 +402,12 @@ export const ClientDiagnostic: React.FC = () => {
   };
 
   const handleDeleteMeetingNote = async (noteId: string) => {
-    if (!window.confirm('Deseja excluir este registro de reunião?')) return;
+    const ok = await confirmAction({
+      title: 'Excluir registro de reunião',
+      message: 'Deseja excluir este registro de reunião?',
+      confirmLabel: 'Excluir',
+    });
+    if (!ok) return;
     try {
       const { error } = await supabase.from('consultant_meeting_notes').delete().eq('id', noteId);
       if (!error) {
@@ -448,7 +484,12 @@ export const ClientDiagnostic: React.FC = () => {
 
   const handleResetDiagnostic = async () => {
     if (!id) return;
-    if (!window.confirm('Tem certeza? Isso fará com que o cliente tenha que preencher o diagnóstico novamente no próximo acesso.')) return;
+    const ok = await confirmAction({
+      title: 'Redefinir diagnóstico',
+      message: 'Tem certeza? Isso fará com que o cliente tenha que preencher o diagnóstico novamente no próximo acesso.',
+      confirmLabel: 'Redefinir',
+    });
+    if (!ok) return;
     
     try {
       const { error } = await supabase.from('users').update({ has_completed_onboarding: false }).eq('id', id);
@@ -669,50 +710,151 @@ export const ClientDiagnostic: React.FC = () => {
         </div>
       </div>
 
-      {/* Tabs Navigation Bar */}
-      <div style={{ 
-        display: 'flex', 
-        gap: '0.4rem', 
-        borderBottom: '1px solid var(--border-color)', 
-        marginBottom: '2rem', 
-        overflowX: 'auto',
-        paddingBottom: '0.25rem'
-      }}>
-        {[
-          { id: 'diagnostic', label: '📊 Raio-X & Baldes', desc: 'Diagnóstico Orçamentário' },
-          { id: 'portfolio', label: '💼 Carteira & Ativos', desc: 'Investimentos' },
-          { id: 'action_plan', label: '📝 Plano de Ação', desc: 'Checklist Estratégico' },
-          { id: 'messages', label: '💬 Mensagens & Templates', desc: 'Comunicação' },
-          { id: 'crm', label: '📔 Atas & CRM de Reuniões', desc: 'Histórico' },
-          { id: 'report', label: '📄 Relatório em PDF', desc: 'Entrega Final' },
-        ].map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
-            style={{
-              padding: '0.75rem 1.25rem',
-              borderRadius: 'var(--r-md) var(--r-md) 0 0',
-              fontWeight: activeTab === tab.id ? 800 : 600,
-              fontSize: '0.9rem',
-              border: 'none',
-              borderBottom: activeTab === tab.id ? '3px solid var(--brand-primary)' : '3px solid transparent',
-              background: activeTab === tab.id ? 'rgba(234, 179, 8, 0.08)' : 'transparent',
-              color: activeTab === tab.id ? 'var(--brand-primary)' : 'var(--text-secondary)',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      {/* Tabs Navigation Bar (padronizada com ícones Lucide + URL) */}
+      <nav
+        aria-label="Abas do Dossiê do Cliente"
+        style={{
+          display: 'flex',
+          gap: '0.4rem',
+          borderBottom: '1px solid var(--border-color)',
+          marginBottom: '2rem',
+          overflowX: 'auto',
+          paddingBottom: '0.15rem',
+        }}
+      >
+        {(
+          [
+            { id: 'diagnostic', label: 'Raio-X & Baldes', icon: Activity },
+            { id: 'portfolio', label: 'Carteira & Ativos', icon: Briefcase },
+            { id: 'action_plan', label: 'Plano de Ação', icon: Target },
+            { id: 'messages', label: 'Mensagens', icon: MessageSquare },
+            { id: 'crm', label: 'Atas & Reuniões', icon: Calendar },
+            { id: 'report', label: 'Relatório PDF', icon: FileText },
+          ] as const
+        ).map((tab) => {
+          const IconComp = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                padding: '0.7rem 1.05rem',
+                borderRadius: 'var(--r-md) var(--r-md) 0 0',
+                fontWeight: isActive ? 800 : 600,
+                fontSize: '0.875rem',
+                border: 'none',
+                borderBottom: isActive ? '2.5px solid var(--brand-primary)' : '2.5px solid transparent',
+                background: isActive ? 'rgba(234, 179, 8, 0.08)' : 'transparent',
+                color: isActive ? 'var(--brand-primary)' : 'var(--text-secondary)',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <IconComp size={15} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       {/* ────────────────────────────────────────────────────────── */}
       {/* TAB 1: DIAGNÓSTICO & BALDES (RAIO-X) */}
       {/* ────────────────────────────────────────────────────────── */}
       {activeTab === 'diagnostic' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }} className="anim-fade-up">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }} className="anim-fade-up">
+          {/* ── Faixa de Contexto Pessoal do Cliente (Atendimento Personalizado) ── */}
+          {profile.raw_onboarding_data && (
+            <Card style={{ padding: '1.1rem 1.35rem', border: '1px solid var(--border-color)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
+                <span style={{ fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--brand-primary)' }}>
+                  Contexto Pessoal & Proteção do Cliente
+                </span>
+                <Button variant="outline" size="sm" onClick={() => setIsRawDataModalOpen(true)} style={{ fontSize: '0.76rem' }}>
+                  Ver 27 Respostas do Diagnóstico
+                </Button>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.75rem', fontSize: '0.82rem' }}>
+                <div style={{ background: 'var(--bg-input)', padding: '0.6rem 0.8rem', borderRadius: 'var(--r-md)' }}>
+                  <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>Profissão & Idade</span>
+                  <strong style={{ color: 'var(--text-primary)' }}>
+                    {profile.raw_onboarding_data.profession || 'Não informado'}
+                    {profile.raw_onboarding_data.age ? ` • ${profile.raw_onboarding_data.age} anos` : ''}
+                  </strong>
+                </div>
+                <div style={{ background: 'var(--bg-input)', padding: '0.6rem 0.8rem', borderRadius: 'var(--r-md)' }}>
+                  <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>Família & Moradia</span>
+                  <strong style={{ color: 'var(--text-primary)' }}>
+                    {profile.raw_onboarding_data.maritalStatus || 'N/I'} • {profile.raw_onboarding_data.housingStatus || 'N/I'}
+                  </strong>
+                </div>
+                <div style={{ background: 'var(--bg-input)', padding: '0.6rem 0.8rem', borderRadius: 'var(--r-md)' }}>
+                  <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>Reserva Líquida Real</span>
+                  <strong style={{ color: getEmergencyMonths(profile) >= 6 ? 'var(--success)' : 'var(--warning)' }}>
+                    {getEmergencyMonths(profile)} meses ({getLiquidReserve(profile).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })})
+                  </strong>
+                </div>
+                <div style={{ background: 'var(--bg-input)', padding: '0.6rem 0.8rem', borderRadius: 'var(--r-md)' }}>
+                  <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>Seguros (Vida / Saúde)</span>
+                  <strong style={{ color: 'var(--text-primary)' }}>
+                    Vida: {profile.raw_onboarding_data.hasLifeInsurance || 'N/I'} • Saúde: {profile.raw_onboarding_data.hasHealthInsurance || 'N/I'}
+                  </strong>
+                </div>
+                <div style={{ background: 'var(--bg-input)', padding: '0.6rem 0.8rem', borderRadius: 'var(--r-md)' }}>
+                  <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>Meta Viver de Renda</span>
+                  <strong style={{ color: 'var(--brand-primary)' }}>
+                    {profile.raw_onboarding_data.targetPassiveIncome ? `R$ ${profile.raw_onboarding_data.targetPassiveIncome}/mês` : 'Não informada'}
+                  </strong>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {/* ── Copiloto Estratégico IA (Colapsável para manter Raio-X e Baldes na 1ª dobra) ── */}
+          <AiFinancialAdvisorWidget
+            mode="consultant"
+            financialProfile={{
+              monthly_income: Number(profile.monthly_income || 0),
+              fixed_costs: Number(profile.fixed_costs || 0),
+              total_equity: Number(profile.total_equity || 0),
+              total_debt: Number(profile.total_debt || 0),
+              health_score: profile.health_score || 0,
+              risk_profile: profile.risk_profile || profile.raw_onboarding_data?.riskProfile || 'moderado',
+              buckets: buckets,
+              raw_onboarding_data: profile.raw_onboarding_data || null
+            }}
+            userName={clientInfo?.full_name || 'Cliente'}
+            onNavigateTab={tab => setActiveTab(tab)}
+            onCreateActionPlan={async ({ title, description, category }) => {
+              if (!id) return;
+              const { data, error } = await supabase
+                .from('action_plans')
+                .insert({
+                  user_id: id,
+                  title,
+                  description,
+                  category,
+                  status: 'pending',
+                })
+                .select()
+                .single();
+              if (error) {
+                toast.error('Erro ao adicionar tarefa ao plano.');
+                throw error;
+              }
+              if (data) {
+                setActionPlans(prev => [...prev, data as ActionPlan]);
+              }
+              toast.success('Insight adicionado ao Plano de Ação!');
+            }}
+          />
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
           
           {/* Dados do Onboarding & Raio-X */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -828,6 +970,7 @@ export const ClientDiagnostic: React.FC = () => {
             </Card>
           </div>
 
+        </div>
         </div>
       )}
 
@@ -1375,22 +1518,47 @@ export const ClientDiagnostic: React.FC = () => {
       {/* TAB 6: RELATÓRIO EXECUTIVO / PDF */}
       {/* ────────────────────────────────────────────────────────── */}
       {activeTab === 'report' && (
+        <Suspense
+          fallback={
+            <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem' }}>
+              <Loader2 className="anim-spin" size={32} color="var(--brand-primary)" />
+            </div>
+          }
+        >
         <ClientExecutiveReportView
+          clientId={id}
           reportData={{
             clientName: clientInfo.full_name || 'Cliente',
             clientEmail: clientInfo.email,
             clientPhone: clientInfo.phone,
-            consultantName: 'Consultor Financeiro AFIC',
+            consultantName: 'Consultor Especialista AFIC',
             date: new Date().toLocaleDateString('pt-BR'),
+            referenceMonth: (() => {
+              const raw = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+              return raw.charAt(0).toUpperCase() + raw.slice(1);
+            })(),
             healthScore: profile.health_score || 0,
             healthStatus: profile.status || 'good',
             monthlyIncome: Number(profile.monthly_income || 0),
             fixedCosts: Number(profile.fixed_costs || 0),
             totalDebt: Number(profile.total_debt || 0),
             totalEquity: Number(profile.total_equity || 0),
+            liquidReserve: getLiquidReserve(profile),
             savingRate: profile.monthly_income > 0 ? Math.round(((profile.monthly_income - profile.fixed_costs) / profile.monthly_income) * 100) : 0,
-            emergencyFundMonths: profile.fixed_costs > 0 ? Number((profile.total_equity / profile.fixed_costs).toFixed(1)) : 0,
-            riskProfile: profile.risk_profile || 'moderado',
+            emergencyFundMonths: getEmergencyMonths(profile),
+            riskProfile: profile.risk_profile || profile.raw_onboarding_data?.riskProfile || 'moderado',
+            profileSummary: profile.raw_onboarding_data ? {
+              profession: profile.raw_onboarding_data.profession,
+              age: profile.raw_onboarding_data.age,
+              maritalStatus: profile.raw_onboarding_data.maritalStatus,
+              dependentsInfo: profile.raw_onboarding_data.dependentsInfo,
+              housingStatus: profile.raw_onboarding_data.housingStatus,
+              hasLifeInsurance: profile.raw_onboarding_data.hasLifeInsurance,
+              hasHealthInsurance: profile.raw_onboarding_data.hasHealthInsurance,
+              mainGoal: profile.raw_onboarding_data.mainGoal || profile.goal_long,
+              targetPassiveIncome: profile.raw_onboarding_data.targetPassiveIncome,
+              emergencyFundProduct: profile.raw_onboarding_data.emergencyFundProduct,
+            } : undefined,
             buckets: buckets.map(b => ({
               type: b.type,
               label: b.label,
@@ -1408,6 +1576,7 @@ export const ClientDiagnostic: React.FC = () => {
             })),
           }}
         />
+        </Suspense>
       )}
 
       {/* ────────────────────────────────────────────────────────── */}
@@ -1426,19 +1595,12 @@ export const ClientDiagnostic: React.FC = () => {
       {/* ────────────────────────────────────────────────────────── */}
       {/* MODAL RAW ONBOARDING DATA */}
       {/* ────────────────────────────────────────────────────────── */}
-      {isRawDataModalOpen && profile.raw_onboarding_data && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(5px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: '1rem' }}>
-          <div className="anim-fade-up" style={{ background: 'var(--bg-card)', padding: '2rem', borderRadius: 'var(--r-xl)', width: '100%', maxWidth: '650px', maxHeight: '85vh', overflowY: 'auto', border: '1px solid var(--border-color)', position: 'relative' }}>
-            <button onClick={() => setIsRawDataModalOpen(false)} style={{ position: 'absolute', top: '1.5rem', right: '1.5rem', background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
-              <X size={20} />
-            </button>
-            <h2 style={{ fontSize: '1.35rem', fontWeight: 800, marginBottom: '1rem' }}>Detalhamento do Onboarding</h2>
-            <pre style={{ background: 'var(--bg-input)', padding: '1rem', borderRadius: 'var(--r-md)', fontSize: '0.85rem', color: 'var(--text-primary)', overflowX: 'auto', whiteSpace: 'pre-wrap' }}>
-              {JSON.stringify(profile.raw_onboarding_data, null, 2)}
-            </pre>
-          </div>
-        </div>
-      )}
+      <ClientOnboardingDetailsModal
+        isOpen={isRawDataModalOpen}
+        onClose={() => setIsRawDataModalOpen(false)}
+        rawData={profile.raw_onboarding_data}
+        clientName={clientInfo?.full_name}
+      />
 
       {/* ────────────────────────────────────────────────────────── */}
       {/* MODAL AJUSTAR SCORE MANUALMENTE */}

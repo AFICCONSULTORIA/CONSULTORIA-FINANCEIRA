@@ -7,13 +7,49 @@
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--r-xl);
-  padding: 2rem;
-  margin-bottom: 2rem;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  padding: 1.75rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-md);
   position: relative;
   overflow: visible;
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
+}
+
+.expense-calendar__empty-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+  border-radius: var(--r-md);
+  background: var(--bg-input);
+  border: 1px dashed var(--border-color);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.expense-calendar__empty-cta {
+  background: none;
+  border: none;
+  color: var(--brand-primary);
+  font-size: 0.825rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+.expense-calendar__popover-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 10, 14, 0.45);
+  backdrop-filter: blur(3px);
+  z-index: 99;
 }
 
 /* Header & Navegação */
@@ -143,7 +179,6 @@
   font-size: 0.95rem;
   font-weight: 800;
   color: var(--text-primary);
-  text-transform: capitalize;
   user-select: none;
 }
 
@@ -502,38 +537,122 @@
   gap: 0.45rem;
 }
 
-/* Responsividade Mobile */
-@media (max-width: 640px) {
-  .expense-calendar-card {
-    padding: 1.25rem;
+/* Responsividade Tablet & Mobile */
+@media (max-width: 900px) {
+  .expense-calendar__header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
   }
 
-  .expense-calendar__grid {
-    gap: 0.35rem;
+  .expense-calendar__controls {
+    justify-content: space-between;
+    width: 100%;
   }
 
   .expense-calendar__day {
-    min-height: 64px;
-    padding: 0.45rem 0.35rem;
+    min-height: 76px;
+    padding: 0.55rem 0.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .expense-calendar-card {
+    padding: 1rem;
+    border-radius: var(--r-lg);
+  }
+
+  .expense-calendar__icon-badge {
+    width: 38px;
+    height: 38px;
+  }
+
+  .expense-calendar__title {
+    font-size: 1.08rem;
+  }
+
+  .expense-calendar__subtitle {
+    font-size: 0.78rem;
+  }
+
+  .expense-calendar__controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .expense-calendar__summary-pill {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.55rem 0.9rem;
+  }
+
+  .expense-calendar__nav {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .expense-calendar__month-display {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .expense-calendar__grid {
+    gap: 0.28rem;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .expense-calendar__weekday {
+    font-size: 0.65rem;
+    padding: 0.25rem 0;
+  }
+
+  .expense-calendar__day {
+    min-height: 54px;
+    padding: 0.35rem 0.25rem;
+    border-radius: var(--r-md);
+    min-width: 0;
   }
 
   .expense-calendar__day-number {
-    font-size: 0.85rem;
+    font-size: 0.78rem;
+  }
+
+  /* Oculta texto HOJE/ONTEM em telas estreitas para não estourar a célula (mantém borda destacada) */
+  .expense-calendar__today-badge,
+  .expense-calendar__yesterday-badge {
+    display: none;
   }
 
   .expense-calendar__day-amount-text {
-    font-size: 0.7rem;
-    padding: 0.1rem 0.35rem;
+    font-size: 0.64rem;
+    padding: 0.08rem 0.22rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .expense-calendar__day-amount-empty {
+    font-size: 0.65rem;
+  }
+
+  .expense-calendar__legend {
+    justify-content: flex-start;
+    gap: 0.65rem 1rem;
+    font-size: 0.75rem;
   }
 
   .expense-calendar__popover {
     position: fixed;
     top: auto;
-    bottom: 20px;
-    left: 16px;
-    right: 16px;
+    bottom: 84px;
+    left: 12px;
+    right: 12px;
     transform: none;
     width: auto;
     max-width: none;
+    padding: 1.25rem;
   }
 }

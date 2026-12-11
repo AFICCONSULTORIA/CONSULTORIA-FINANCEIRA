@@ -1,67 +1,16 @@
 import React from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { 
-  LayoutDashboard, Calculator, ShoppingBag, Target, TrendingUp, 
-  LogOut, Clock, GraduationCap, FileText, Compass, Settings as SettingsIcon,
-  CreditCard
-} from 'lucide-react';
+import { LogOut, Lock, Shield, Briefcase } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { CLIENT_NAV_GROUPS } from '../../config/navigation';
 import { Logo } from '../ui/Logo';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import './Sidebar.css';
 
-interface NavItem {
-  to: string;
-  icon: any;
-  label: string;
-  badge?: string;
-  exact?: boolean;
-}
-
-interface NavGroup {
-  sectionTitle: string;
-  items: NavItem[];
-}
-
-const CLIENT_NAV_GROUPS: NavGroup[] = [
-  {
-    sectionTitle: 'Principal',
-    items: [
-      { to: '/client', icon: LayoutDashboard, label: 'Meu Painel', exact: true },
-      { to: '/client/expenses', icon: ShoppingBag, label: 'Lançamentos' },
-      { to: '/client/debts', icon: CreditCard, label: 'Dívidas & Crédito' },
-      { to: '/client/goals', icon: Target, label: 'Metas e Sonhos' },
-    ],
-  },
-  {
-    sectionTitle: 'Estratégia & Wealth',
-    items: [
-      { to: '/client/the-plan', icon: Compass, label: 'O Plano', badge: 'VIP' },
-      { to: '/client/portfolio', icon: TrendingUp, label: 'Carteira AFIC', badge: 'PRO' },
-      { to: '/client/income-tax', icon: FileText, label: 'Imposto de Renda' },
-      { to: '/client/education', icon: GraduationCap, label: 'Academia AFIC' },
-    ],
-  },
-  {
-    sectionTitle: 'Simuladores',
-    items: [
-      { to: '/client/calculator', icon: Calculator, label: 'Calc. de Baldes' },
-      { to: '/client/time-calculator', icon: Clock, label: 'Choque de Realidade' },
-      { to: '/client/simulator', icon: TrendingUp, label: 'Simulador de Juros' },
-    ],
-  },
-  {
-    sectionTitle: 'Preferências',
-    items: [
-      { to: '/client/settings', icon: SettingsIcon, label: 'Configurações' },
-    ],
-  },
-];
-
 export const Sidebar: React.FC = () => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { signOut, hasPortfolioAccess } = useAuth();
+  const { signOut, role, realRole, setMockedRole, hasPortfolioAccess } = useAuth();
 
   const handleLogout = async () => {
     await signOut();
@@ -69,7 +18,7 @@ export const Sidebar: React.FC = () => {
   };
 
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" aria-label="Menu principal do cliente">
       <div className="sidebar__header">
         <div className="sidebar__logo">
           <Logo size={28} textSuffix="Client" />
@@ -84,18 +33,20 @@ export const Sidebar: React.FC = () => {
               {group.items.map((link) => {
                 const Icon = link.icon;
                 const isActive = link.exact ? pathname === link.to : pathname.startsWith(link.to);
-                
+                const isLocked = Boolean(link.premium && role === 'client' && !hasPortfolioAccess);
+
                 return (
                   <NavLink
-                    key={link.to}
+                    key={link.id}
                     to={link.to}
                     className={`sidebar__link ${isActive ? 'sidebar__link--active' : ''}`}
+                    title={isLocked ? `${link.label} — Exclusivo Plano AFIC Premium` : link.label}
                   >
                     <Icon size={18} />
                     <span className="sidebar__link-text">{link.label}</span>
-                    {link.badge && (
-                      <span className={`sidebar__badge ${link.to === '/client/portfolio' && hasPortfolioAccess ? 'sidebar__badge--active' : ''}`}>
-                        {link.to === '/client/portfolio' && hasPortfolioAccess ? 'VIP' : link.badge}
+                    {isLocked && (
+                      <span className="sidebar__badge" aria-label="Exclusivo Premium">
+                        <Lock size={11} />
                       </span>
                     )}
                   </NavLink>
@@ -104,6 +55,30 @@ export const Sidebar: React.FC = () => {
             </div>
           </div>
         ))}
+
+        {realRole === 'admin' && (
+          <div className="sidebar__section">
+            <span className="sidebar__section-title">Alternar Ambiente</span>
+            <div className="sidebar__section-items">
+              <NavLink
+                to="/admin"
+                onClick={() => setMockedRole?.(null)}
+                className={`sidebar__link ${pathname.startsWith('/admin') ? 'sidebar__link--active' : ''}`}
+              >
+                <Shield size={18} />
+                <span className="sidebar__link-text">Portal Admin</span>
+              </NavLink>
+              <NavLink
+                to="/consultor"
+                onClick={() => setMockedRole?.('consultant')}
+                className={`sidebar__link ${pathname.startsWith('/consultor') ? 'sidebar__link--active' : ''}`}
+              >
+                <Briefcase size={18} />
+                <span className="sidebar__link-text">Portal Consultor</span>
+              </NavLink>
+            </div>
+          </div>
+        )}
       </nav>
 
       <div className="sidebar__footer">

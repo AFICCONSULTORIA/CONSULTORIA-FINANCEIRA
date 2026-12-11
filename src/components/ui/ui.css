@@ -1,5 +1,6 @@
 /* ============================================================
    AFIC-Consultoria - UI Component Styles
+   Theme: Modern Corporate / Premium Gold & Bento Grid Architecture
    ============================================================ */
 
 /* ---- Card ---- */
@@ -24,7 +25,8 @@
 }
 .afic-card.afic-card--brand {
   border-color: var(--border-brand);
-  background: linear-gradient(145deg, rgba(16,185,129,0.08) 0%, rgba(59,130,246,0.04) 100%);
+  background: var(--grad-surface);
+  box-shadow: 0 4px 20px rgba(234, 179, 8, 0.08);
 }
 
 /* ---- Button ---- */
@@ -52,17 +54,18 @@
   background: rgba(255,255,255,0);
   transition: background var(--ease-fast);
 }
-.afic-btn:hover::after { background: rgba(255,255,255,0.07); }
+.afic-btn:hover::after { background: rgba(255,255,255,0.08); }
 .afic-btn:active { transform: scale(0.97); }
 
-/* Primary */
+/* Primary (Executive Gold) */
 .afic-btn--primary {
   background: var(--grad-brand);
-  color: white;
-  box-shadow: 0 2px 16px rgba(16, 185, 129, 0.3);
+  color: #0A0A0C;
+  font-weight: 700;
+  box-shadow: 0 2px 14px var(--brand-glow-sm);
 }
 .afic-btn--primary:hover {
-  box-shadow: 0 4px 24px rgba(16, 185, 129, 0.45);
+  box-shadow: 0 4px 22px var(--brand-glow);
   transform: translateY(-1px);
 }
 
@@ -70,11 +73,11 @@
 .afic-btn--outline {
   background: transparent;
   border: 1px solid var(--border-brand);
-  color: var(--brand-primary-light);
+  color: var(--brand-primary);
 }
 .afic-btn--outline:hover {
-  background: rgba(16, 185, 129, 0.08);
-  border-color: var(--brand-primary);
+  background: rgba(234, 179, 8, 0.1);
+  border-color: var(--brand-primary-light);
   transform: translateY(-1px);
 }
 
@@ -115,11 +118,15 @@
   font-weight: 600;
   letter-spacing: 0.02em;
 }
-.afic-badge--success { background: rgba(34,197,94,0.15); color: var(--success); }
+.afic-badge--success { background: rgba(16,185,129,0.15); color: var(--success); }
 .afic-badge--warning { background: rgba(245,158,11,0.15); color: var(--warning); }
 .afic-badge--danger  { background: rgba(239,68,68,0.15);  color: var(--danger);  }
 .afic-badge--info    { background: rgba(59,130,246,0.15);  color: var(--info);    }
-.afic-badge--brand   { background: rgba(16,185,129,0.15);  color: var(--brand-primary-light); }
+.afic-badge--brand   { 
+  background: rgba(234, 179, 8, 0.15); 
+  color: var(--brand-primary); 
+  border: 1px solid rgba(234, 179, 8, 0.3);
+}
 
 /* ---- Progress Bar ---- */
 .afic-progress {
@@ -155,9 +162,8 @@ input, select, textarea, button {
   color: inherit;
 }
 
-/* Ensure all select options have good contrast in both themes */
 select option {
-  background-color: var(--bg-card);
+  background-color: var(--bg-card-solid);
   color: var(--text-primary);
 }
 
@@ -203,7 +209,76 @@ select option {
 }
 .money-input-field:focus {
   border-color: var(--brand-primary);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+  box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.2);
+}
+
+/* ============================================================
+   Bento Grid Layout System
+   ============================================================ */
+.afic-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: var(--bento-gap);
+  width: 100%;
+}
+
+.afic-bento-card {
+  grid-column: span 12;
+  background: var(--bento-surface);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius);
+  padding: 1.5rem;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color var(--ease-std), box-shadow var(--ease-std), transform var(--ease-std);
+}
+
+.afic-bento-card--interactive {
+  cursor: pointer;
+}
+.afic-bento-card--interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-md);
+}
+
+.afic-bento-card--brand {
+  border-color: var(--border-brand);
+  background: var(--grad-surface);
+  box-shadow: 0 4px 24px rgba(234, 179, 8, 0.08);
+}
+
+/* Bento Column Spans on Desktop */
+@media (min-width: 1024px) {
+  .afic-bento-col-3  { grid-column: span 3; }
+  .afic-bento-col-4  { grid-column: span 4; }
+  .afic-bento-col-6  { grid-column: span 6; }
+  .afic-bento-col-8  { grid-column: span 8; }
+  .afic-bento-col-9  { grid-column: span 9; }
+  .afic-bento-col-12 { grid-column: span 12; }
+
+  .afic-bento-row-2  { grid-row: span 2; }
+}
+
+@media (min-width: 641px) and (max-width: 1023px) {
+  .afic-bento-col-3,
+  .afic-bento-col-4,
+  .afic-bento-col-6  { grid-column: span 6; }
+  .afic-bento-col-8,
+  .afic-bento-col-9,
+  .afic-bento-col-12 { grid-column: span 12; }
+}
+
+@media (max-width: 640px) {
+  .afic-bento-card {
+    grid-column: span 12 !important;
+    padding: 1.25rem;
+    border-radius: var(--r-lg);
+  }
 }
 
 /* ---- Responsive Utils ---- */
@@ -223,7 +298,6 @@ select option {
 }
 
 @media (max-width: 640px) {
-  /* Prevent iOS Safari input auto-zoom */
   input, select, textarea {
     font-size: 16px !important;
   }
@@ -249,4 +323,3 @@ select option {
     flex-direction: column;
   }
 }
-

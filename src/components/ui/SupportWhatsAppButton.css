@@ -1,0 +1,41 @@
+.support-wa-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 22px;
+  z-index: 990;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1.05rem;
+  border-radius: var(--r-full);
+  background: #16a34a;
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(22, 163, 74, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: transform var(--ease-fast), box-shadow var(--ease-fast), filter var(--ease-fast);
+}
+
+.support-wa-fab:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 12px 28px rgba(22, 163, 74, 0.45);
+}
+
+.support-wa-fab--shifted {
+  bottom: 64px;
+}
+
+@media (max-width: 768px) {
+  .support-wa-fab {
+    right: 14px;
+    bottom: 84px;
+    padding: 0.6rem 0.9rem;
+  }
+
+  .support-wa-fab--shifted {
+    bottom: 128px;
+  }
+}

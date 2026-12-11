@@ -38,11 +38,11 @@ export function useConsultantAlerts(clients: ClientDataForAlerts[]) {
     queryFn: async (): Promise<ProactiveAlert[]> => {
       if (clientIds.length === 0) return [];
 
-      // Buscar portfólio e transações em lote paralelo
+      // Buscar portfólio (client_assets) e transações em lote paralelo
       const [portfolioRes, transactionsRes] = await Promise.all([
         supabase
-          .from('client_portfolio')
-          .select('user_id, ticker, quantity, average_price, target_weight')
+          .from('client_assets')
+          .select('user_id, ticker, quantity, average_price, current_price, total_value')
           .in('user_id', clientIds),
         supabase
           .from('transactions')
@@ -139,40 +139,39 @@ export function useConsultantAlerts(clients: ClientDataForAlerts[]) {
         }
 
         // ──────────────────────────────────────────────────────────
-        // REGRA 3: Desbalanceamento de Carteira (>10% de target_weight)
+        // REGRA 3: Concentração Excessiva de Carteira (>35% em 1 ativo)
         // ──────────────────────────────────────────────────────────
         const assets = portfolioMap[client.id] || [];
-        if (assets.length > 0) {
-          const totalPortfolioVal = assets.reduce(
-            (acc, a) => acc + (Number(a.quantity) || 0) * (Number(a.average_price) || 0),
-            0
-          );
+        if (assets.length >= 2) {
+          const getAssetValue = (a: any) => {
+            const explicitTotal = Number(a.total_value || 0);
+            if (explicitTotal > 0) return explicitTotal;
+            const unitPrice = Number(a.current_price || a.average_price || 0);
+            return (Number(a.quantity) || 0) * unitPrice;
+          };
+
+          const totalPortfolioVal = assets.reduce((acc, a) => acc + getAssetValue(a), 0);
 
           if (totalPortfolioVal > 0) {
             for (const asset of assets) {
-              const assetVal = (Number(asset.quantity) || 0) * (Number(asset.average_price) || 0);
+              const assetVal = getAssetValue(asset);
               const currentWeight = (assetVal / totalPortfolioVal) * 100;
-              const targetWeight = Number(asset.target_weight || 0);
 
-              if (targetWeight > 0) {
-                const divergence = Math.abs(currentWeight - targetWeight);
-
-                if (divergence >= 10) {
-                  alerts.push({
-                    id: `alert-imbalance-${client.id}-${asset.ticker}`,
-                    clientId: client.id,
-                    clientName: client.full_name,
-                    clientPhone: client.phone,
-                    type: 'imbalance',
-                    severity: divergence >= 20 ? 'high' : 'medium',
-                    title: `Desbalanceamento em ${asset.ticker}`,
-                    description: `O ativo ${asset.ticker} está com peso de ${currentWeight.toFixed(1)}% contra o alvo planejado de ${targetWeight.toFixed(1)}%.`,
-                    metric: `Divergência de ${divergence.toFixed(1)}%`,
-                    suggestedAction: 'Ajustar no Simulador de Aportes para calibrar no próximo aporte.',
-                    whatsappMessage: `Olá ${client.full_name}! Notei que sua alocação em ${asset.ticker} está com divergência de ${divergence.toFixed(1)}% em relação ao alvo da sua carteira. Podemos equilibrar isso no seu próximo aporte mensal.`,
-                  });
-                  break; // 1 alerta de desbalanceamento por cliente para não poluir
-                }
+              if (currentWeight >= 35) {
+                alerts.push({
+                  id: `alert-imbalance-${client.id}-${asset.ticker}`,
+                  clientId: client.id,
+                  clientName: client.full_name,
+                  clientPhone: client.phone,
+                  type: 'imbalance',
+                  severity: currentWeight >= 50 ? 'high' : 'medium',
+                  title: `Concentração elevada em ${asset.ticker}`,
+                  description: `O ativo ${asset.ticker} representa ${currentWeight.toFixed(1)}% da carteira mapeada do cliente.`,
+                  metric: `${currentWeight.toFixed(1)}% da carteira`,
+                  suggestedAction: 'Dilui-lo nos próximos aportes seguindo a política AFIC 50/50.',
+                  whatsappMessage: `Olá ${client.full_name}! Notei que ${asset.ticker} está representando ${currentWeight.toFixed(1)}% da sua carteira. Podemos equilibrar isso com novos aportes diversificados na política AFIC.`,
+                });
+                break; // 1 alerta de concentração por cliente para não poluir
               }
             }
           }

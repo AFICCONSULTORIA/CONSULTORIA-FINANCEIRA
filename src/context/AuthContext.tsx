@@ -66,6 +66,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         fetchUserData(session.user.id);
       } else {
         setRealRole(null);
+        setMockedRoleState(null);
+        localStorage.removeItem('afic_mock_role');
         setHasCompletedOnboarding(false);
         setHasPortfolioAccess(false);
         setSubscriptionStatus('inactive');
@@ -116,6 +118,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
+    localStorage.removeItem('afic_mock_role');
+    setMockedRoleState(null);
     await supabase.auth.signOut();
   };
 

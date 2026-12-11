@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { createClient } from '@supabase/supabase-js';
 import { 
   Search, Plus, Activity, ArrowRight, Loader2, X, Trash2, 
   TrendingUp, AlertTriangle, ShieldCheck, DollarSign, MessageCircle, 
-  Sparkles
+  Sparkles, Users, Bell
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -29,6 +30,9 @@ const statusLabels: Record<string, string> = {
 
 export const ConsultantDashboard: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab: 'clientes' | 'alertas' = searchParams.get('aba') === 'alertas' ? 'alertas' : 'clientes';
+  const setActiveTab = (tab: 'clientes' | 'alertas') => setSearchParams({ aba: tab }, { replace: true });
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'attention_critical' | 'good_excellent' | 'high_equity'>('all');
   const [clients, setClients] = useState<any[]>([]);
@@ -112,30 +116,43 @@ export const ConsultantDashboard: React.FC = () => {
     setModalMessage('');
 
     try {
-      const { data, error } = await supabase.auth.signUp({
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://jjizfczhilevxzunwqgj.supabase.co';
+      const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_TleVNZ3XheqNbE97NWMCOQ_WAh_ypJO';
+
+      // Cliente temporário com persistSession: false para não deslogar o consultor
+      const tempAuthClient = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+          detectSessionInUrl: false,
+        },
+      });
+
+      const { data, error } = await tempAuthClient.auth.signUp({
         email: newClientEmail,
         password: newClientPassword,
         options: {
           data: {
             full_name: newClientName,
-            phone: newClientPhone
-          }
-        }
+            phone: newClientPhone,
+            role: 'client',
+          },
+        },
       });
 
       if (error) throw error;
-      
-      if (data?.user) {
-        // Atualiza a tabela public.users localmente usando o token do novo usuário logado
-        await supabase.from('users').update({ phone: newClientPhone }).eq('id', data.user.id);
+
+      if (data?.user && newClientPhone.trim()) {
+        await supabase.from('users').update({ phone: newClientPhone.trim() }).eq('id', data.user.id);
       }
 
-      setModalMessage('Cliente criado com sucesso! Devido a regras de segurança, o sistema deslogou você. Você será redirecionado para o login em 3 segundos.');
-      
-      setTimeout(() => {
-        window.location.href = '/login';
-      }, 3500);
-      
+      toast.success(`Cliente ${newClientName} cadastrado com sucesso!`);
+      setNewClientName('');
+      setNewClientEmail('');
+      setNewClientPhone('');
+      setNewClientPassword('');
+      setIsModalOpen(false);
+      await fetchClients();
     } catch (err: any) {
       setModalMessage(`Erro: ${err.message}`);
     } finally {
@@ -391,10 +408,85 @@ export const ConsultantDashboard: React.FC = () => {
 
       </div>
 
-      {/* Painel de Alertas Proativos da Carteira */}
-      <ProactiveAlertsPanel alerts={alerts} counts={counts} isLoading={alertsLoading} />
+      {/* Navegação por Abas do Portal do Consultor */}
+      <nav
+        aria-label="Abas do Portal do Consultor"
+        style={{
+          display: 'flex',
+          gap: '0.45rem',
+          borderBottom: '1px solid var(--border-color)',
+          marginBottom: '1.5rem',
+          overflowX: 'auto',
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setActiveTab('clientes')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            padding: '0.7rem 1.15rem',
+            borderRadius: 'var(--r-md) var(--r-md) 0 0',
+            border: 'none',
+            borderBottom: activeTab === 'clientes' ? '2.5px solid var(--brand-primary)' : '2.5px solid transparent',
+            background: activeTab === 'clientes' ? 'rgba(234, 179, 8, 0.08)' : 'transparent',
+            color: activeTab === 'clientes' ? 'var(--brand-primary)' : 'var(--text-secondary)',
+            fontWeight: activeTab === 'clientes' ? 800 : 600,
+            fontSize: '0.9rem',
+            cursor: 'pointer',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <Users size={16} />
+          <span>Carteira de Clientes ({clients.length})</span>
+        </button>
 
-      {/* Main Table Container */}
+        <button
+          type="button"
+          onClick={() => setActiveTab('alertas')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            padding: '0.7rem 1.15rem',
+            borderRadius: 'var(--r-md) var(--r-md) 0 0',
+            border: 'none',
+            borderBottom: activeTab === 'alertas' ? '2.5px solid var(--brand-primary)' : '2.5px solid transparent',
+            background: activeTab === 'alertas' ? 'rgba(234, 179, 8, 0.08)' : 'transparent',
+            color: activeTab === 'alertas' ? 'var(--brand-primary)' : 'var(--text-secondary)',
+            fontWeight: activeTab === 'alertas' ? 800 : 600,
+            fontSize: '0.9rem',
+            cursor: 'pointer',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <Bell size={16} />
+          <span>Alertas Proativos</span>
+          {counts.total > 0 && (
+            <span
+              style={{
+                fontSize: '0.7rem',
+                fontWeight: 800,
+                padding: '0.1rem 0.45rem',
+                borderRadius: 'var(--r-full)',
+                background: counts.high > 0 ? 'rgba(239, 68, 68, 0.16)' : 'rgba(234, 179, 8, 0.16)',
+                color: counts.high > 0 ? 'var(--danger)' : 'var(--brand-primary)',
+              }}
+            >
+              {counts.total}
+            </span>
+          )}
+        </button>
+      </nav>
+
+      {/* Aba: Alertas Proativos */}
+      {activeTab === 'alertas' && (
+        <ProactiveAlertsPanel alerts={alerts} counts={counts} isLoading={alertsLoading} />
+      )}
+
+      {/* Aba: Main Table Container */}
+      {activeTab === 'clientes' && (
       <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--r-xl)', overflow: 'hidden' }}>
         
         {/* Table Toolbar & Filters */}
@@ -672,6 +764,7 @@ export const ConsultantDashboard: React.FC = () => {
         </div>
 
       </div>
+      )}
 
       {/* Modal Criar Cliente */}
       {isModalOpen && (

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { getEmergencyMonths, getLiquidReserve } from '../utils/liquidity';
 import {
   type BucketItem,
   BucketsConfigSchema,
@@ -65,7 +66,11 @@ export function useFinancialProfile(targetUserId?: string) {
         throw new Error(`Falha ao carregar perfil financeiro: ${error.message}`);
       }
 
-      return data as FinancialProfile | null;
+      if (!data) return null;
+      return {
+        ...data,
+        risk_profile: data.risk_profile || data.raw_onboarding_data?.riskProfile || 'moderado'
+      } as FinancialProfile;
     },
   });
 
@@ -81,7 +86,8 @@ export function useFinancialProfile(targetUserId?: string) {
   const totalEquity = profile?.total_equity ?? 0;
 
   const savingRate = monthlyIncome > 0 ? Math.round(((monthlyIncome - fixedCosts) / monthlyIncome) * 100) : 0;
-  const emergencyFundMonths = fixedCosts > 0 ? Number((totalEquity / fixedCosts).toFixed(1)) : 0;
+  const emergencyFundMonths = getEmergencyMonths(profile);
+  const liquidReserve = getLiquidReserve(profile);
   const debtRatio = monthlyIncome > 0 ? Number(((totalDebt / monthlyIncome) * 100).toFixed(1)) : 0;
 
   return {
@@ -96,6 +102,7 @@ export function useFinancialProfile(targetUserId?: string) {
       totalEquity,
       savingRate,
       emergencyFundMonths,
+      liquidReserve,
       debtRatio,
       healthScore: profile?.health_score ?? 75,
       status: profile?.status ?? 'good',

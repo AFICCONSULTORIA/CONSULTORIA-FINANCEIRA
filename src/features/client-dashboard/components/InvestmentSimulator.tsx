@@ -16,7 +16,7 @@ export const InvestmentSimulator: React.FC = () => {
   useEffect(() => {
     const fetchProfile = async () => {
       if (!user) return;
-      const { data } = await supabase.from('financial_profiles').select('total_equity').eq('user_id', user.id).single();
+      const { data } = await supabase.from('financial_profiles').select('total_equity').eq('user_id', user.id).maybeSingle();
       if (data && data.total_equity > 0) {
         setPrincipalStr(data.total_equity.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
       }

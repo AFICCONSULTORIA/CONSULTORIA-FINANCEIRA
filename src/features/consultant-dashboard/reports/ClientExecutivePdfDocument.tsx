@@ -1,5 +1,23 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
+import {
+  generateReportNarrative,
+  getReportTypeMeta,
+  type ReportType,
+} from './reportTemplates';
+
+export interface ClientProfileSummary {
+  profession?: string;
+  age?: string;
+  maritalStatus?: string;
+  dependentsInfo?: string;
+  housingStatus?: string;
+  hasLifeInsurance?: string;
+  hasHealthInsurance?: string;
+  mainGoal?: string;
+  targetPassiveIncome?: string;
+  emergencyFundProduct?: string;
+}
 
 export interface ClientExecutivePdfProps {
   clientName: string;
@@ -7,15 +25,23 @@ export interface ClientExecutivePdfProps {
   clientPhone?: string;
   consultantName?: string;
   date: string;
+  referenceMonth?: string;
+  reportType?: ReportType;
   healthScore: number;
   healthStatus: string;
   monthlyIncome: number;
   fixedCosts: number;
   totalDebt: number;
   totalEquity: number;
+  liquidReserve?: number;
   savingRate: number;
   emergencyFundMonths: number;
   riskProfile?: string;
+  consultantNotes?: string;
+  profileSummary?: ClientProfileSummary;
+  achievements?: string[];
+  attentionPoints?: string[];
+  nextStepsTips?: string[];
   buckets: {
     type: string;
     label: string;
@@ -33,419 +59,490 @@ export interface ClientExecutivePdfProps {
   }[];
 }
 
+const PORTFOLIO_CLASSES = [
+  { name: 'Renda Fixa (IPCA+ 40% • CDI 30% • Prefixado 30%)', target: '50%' },
+  { name: 'Internacional — ETFs UCITS (IUCS, VFEA, SPXS, WSML, IGLN)', target: '22%' },
+  { name: 'Ações Brasil — 13 empresas perenes ponderadas por nota', target: '20%' },
+  { name: 'Fundos Imobiliários — 6 FIIs de Tijolo (Logística, Híbrido, Shoppings)', target: '5%' },
+  { name: 'Criptoativos — Bitcoin (2%) e Ethereum (1%)', target: '3%' },
+];
+
+const STATUS_PT: Record<string, string> = {
+  excellent: 'EXCELENTE',
+  good: 'BOM',
+  attention: 'ATENÇÃO',
+  critical: 'CRÍTICO',
+};
+
+const CATEGORY_PT: Record<string, string> = {
+  urgent: 'PRIORITÁRIA',
+  organization: 'ORGANIZAÇÃO',
+  growth: 'CRESCIMENTO',
+};
+
 const styles = StyleSheet.create({
   page: {
-    paddingTop: 36,
-    paddingBottom: 48,
-    paddingHorizontal: 40,
+    paddingTop: 30,
+    paddingBottom: 46,
+    paddingHorizontal: 36,
     backgroundColor: '#ffffff',
     color: '#0f172a',
-    fontSize: 9,
+    fontSize: 8.8,
     fontFamily: 'Helvetica',
   },
-  // Cabeçalho
-  headerContainer: {
+  headerBanner: {
+    backgroundColor: '#0f172a',
+    borderRadius: 6,
+    padding: 15,
+    marginBottom: 14,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    borderBottomWidth: 2,
-    borderBottomColor: '#0284c7',
-    paddingBottom: 14,
-    marginBottom: 18,
+    alignItems: 'center',
+    borderBottomWidth: 3,
+    borderBottomColor: '#eab308',
   },
   brandTitle: {
-    fontSize: 18,
+    fontSize: 14.5,
     fontWeight: 'bold',
-    color: '#0284c7',
-    letterSpacing: 0.5,
-  },
-  brandSubtitle: {
-    fontSize: 8,
-    color: '#64748b',
-    marginTop: 2,
-    textTransform: 'uppercase',
+    color: '#eab308',
     letterSpacing: 0.8,
   },
-  headerMeta: {
-    alignItems: 'flex-end',
+  brandSubtitle: {
+    fontSize: 7.5,
+    color: '#cbd5e1',
+    marginTop: 3,
+    textTransform: 'uppercase',
+    letterSpacing: 0.7,
   },
-  metaTextBold: {
-    fontSize: 10,
-    fontWeight: 'bold',
-    color: '#0f172a',
-  },
-  metaTextMuted: {
-    fontSize: 8,
-    color: '#64748b',
-    marginTop: 2,
-  },
+  headerMeta: { alignItems: 'flex-end' },
+  metaName: { fontSize: 10, fontWeight: 'bold', color: '#ffffff' },
+  metaHighlight: { fontSize: 8, fontWeight: 'bold', color: '#facc15', marginTop: 2 },
+  metaMuted: { fontSize: 7.3, color: '#94a3b8', marginTop: 1.5 },
 
-  // Título da Seção
   sectionTitleBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f1f5f9',
-    paddingVertical: 5,
+    backgroundColor: '#f8fafc',
+    borderLeftWidth: 3,
+    borderLeftColor: '#d97706',
+    paddingVertical: 4.5,
     paddingHorizontal: 8,
-    borderRadius: 4,
-    marginBottom: 10,
-    marginTop: 12,
+    marginBottom: 7,
+    marginTop: 9,
   },
   sectionTitleText: {
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: 'bold',
     color: '#0f172a',
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
   },
 
-  // Grid de Métricas Principais (Health Score e Patrimônio)
-  kpiRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  kpiRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8, gap: 7 },
+  kpiCard: {
+    flex: 1,
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    borderRadius: 5,
+    padding: 8,
+  },
+  kpiLabel: { fontSize: 6.5, color: '#64748b', textTransform: 'uppercase', fontWeight: 'bold' },
+  kpiValue: { fontSize: 12, fontWeight: 'bold', color: '#0f172a', marginTop: 3 },
+  kpiGold: { color: '#b45309' },
+  kpiGreen: { color: '#15803d' },
+  kpiSub: { fontSize: 6.8, color: '#64748b', marginTop: 2 },
+
+  notesBox: {
+    backgroundColor: '#fffbeb',
+    borderWidth: 1,
+    borderColor: '#fde68a',
+    borderLeftWidth: 3,
+    borderLeftColor: '#d97706',
+    borderRadius: 5,
+    padding: 9,
     marginBottom: 8,
   },
-  kpiCard: {
-    width: '23%',
+  notesTitle: { fontSize: 7.8, fontWeight: 'bold', color: '#92400e', textTransform: 'uppercase', marginBottom: 3 },
+  notesText: { fontSize: 8.3, color: '#1e293b', lineHeight: 1.45 },
+
+  twoColRow: { flexDirection: 'row', gap: 8, marginBottom: 6 },
+  boxGreen: {
+    flex: 1,
+    backgroundColor: '#f0fdf4',
+    borderWidth: 1,
+    borderColor: '#bbf7d0',
+    borderLeftWidth: 3,
+    borderLeftColor: '#16a34a',
+    borderRadius: 5,
+    padding: 8,
+  },
+  boxGreenTitle: { fontSize: 7.8, fontWeight: 'bold', color: '#166534', textTransform: 'uppercase', marginBottom: 4 },
+  boxAmber: {
+    flex: 1,
+    backgroundColor: '#fef2f2',
+    borderWidth: 1,
+    borderColor: '#fecaca',
+    borderLeftWidth: 3,
+    borderLeftColor: '#dc2626',
+    borderRadius: 5,
+    padding: 8,
+  },
+  boxAmberTitle: { fontSize: 7.8, fontWeight: 'bold', color: '#991b1b', textTransform: 'uppercase', marginBottom: 4 },
+  bulletRow: { flexDirection: 'row', marginBottom: 3.5 },
+  bulletDot: { width: 10, fontSize: 8, fontWeight: 'bold', color: '#334155' },
+  bulletText: { flex: 1, fontSize: 7.8, color: '#1e293b', lineHeight: 1.38 },
+
+  tipsBox: {
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    borderLeftWidth: 3,
+    borderLeftColor: '#0f172a',
+    borderRadius: 5,
+    padding: 9,
+    marginBottom: 8,
+  },
+  tipsTitle: { fontSize: 7.8, fontWeight: 'bold', color: '#0f172a', textTransform: 'uppercase', marginBottom: 4 },
+
+  profileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 6 },
+  profileChip: {
+    width: '32%',
     backgroundColor: '#f8fafc',
     borderWidth: 1,
     borderColor: '#e2e8f0',
     borderRadius: 4,
-    padding: 8,
+    padding: 6,
   },
-  kpiLabel: {
-    fontSize: 7,
-    fontWeight: 'bold',
-    color: '#64748b',
-    textTransform: 'uppercase',
-  },
-  kpiValue: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: '#0f172a',
-    marginTop: 3,
-  },
-  kpiHighlight: {
-    color: '#0284c7',
-  },
+  profileChipLabel: { fontSize: 6.3, color: '#64748b', textTransform: 'uppercase', fontWeight: 'bold' },
+  profileChipValue: { fontSize: 7.8, color: '#0f172a', fontWeight: 'bold', marginTop: 2 },
 
-  // Tabela dos 5 Baldes
   table: {
     width: '100%',
     borderWidth: 1,
     borderColor: '#e2e8f0',
-    borderRadius: 4,
+    borderRadius: 5,
     overflow: 'hidden',
-    marginBottom: 8,
+    marginBottom: 7,
   },
-  tableHeaderRow: {
-    flexDirection: 'row',
-    backgroundColor: '#0f172a',
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-  },
-  tableHeaderCol: {
-    color: '#ffffff',
-    fontSize: 7.5,
-    fontWeight: 'bold',
-    textTransform: 'uppercase',
-  },
-  tableRow: {
-    flexDirection: 'row',
-    borderTopWidth: 1,
-    borderTopColor: '#f1f5f9',
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-  },
-  tableRowEven: {
-    backgroundColor: '#f8fafc',
-  },
-  colBucketName: { width: '25%' },
-  colBucketPct: { width: '15%', textAlign: 'center' },
-  colBucketAmount: { width: '25%', textAlign: 'right' },
-  colBucketDesc: { width: '35%', paddingLeft: 10 },
+  tableHeaderRow: { flexDirection: 'row', backgroundColor: '#0f172a', paddingVertical: 5.5, paddingHorizontal: 8 },
+  tableHeaderCol: { color: '#f8fafc', fontSize: 7.3, fontWeight: 'bold', textTransform: 'uppercase' },
+  tableRow: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: '#e2e8f0', paddingVertical: 5.5, paddingHorizontal: 8, alignItems: 'center' },
+  tableRowEven: { backgroundColor: '#f8fafc' },
+  colBucketName: { width: '24%' },
+  colBucketPct: { width: '12%', textAlign: 'center' },
+  colBucketAmount: { width: '20%', textAlign: 'right', paddingRight: 8 },
+  colBucketDesc: { width: '44%' },
+  colClassName: { width: '82%' },
+  colClassTarget: { width: '18%', textAlign: 'right' },
+  cellText: { fontSize: 7.8, color: '#334155' },
+  cellTextBold: { fontSize: 7.8, fontWeight: 'bold', color: '#0f172a' },
 
-  cellText: {
-    fontSize: 8,
-    color: '#334155',
-  },
-  cellTextBold: {
-    fontSize: 8,
-    fontWeight: 'bold',
-    color: '#0f172a',
-  },
-
-  // Diretriz de Investimentos BESST
-  besstBox: {
-    backgroundColor: '#f8fafc',
+  actionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 5,
+    paddingHorizontal: 8,
     borderWidth: 1,
     borderColor: '#e2e8f0',
     borderRadius: 4,
-    padding: 10,
-    marginBottom: 10,
-  },
-  besstTitle: {
-    fontSize: 9,
-    fontWeight: 'bold',
-    color: '#0284c7',
     marginBottom: 4,
+    backgroundColor: '#ffffff',
   },
-  besstText: {
-    fontSize: 8,
-    color: '#475569',
-    lineHeight: 1.35,
-  },
+  actionLeft: { flexDirection: 'row', alignItems: 'center', width: '76%' },
+  actionBadge: { fontSize: 6.3, fontWeight: 'bold', paddingVertical: 2, paddingHorizontal: 5, borderRadius: 3, marginRight: 7, textTransform: 'uppercase' },
+  badgeUrgent: { backgroundColor: '#fee2e2', color: '#991b1b' },
+  badgeOrg: { backgroundColor: '#fef3c7', color: '#92400e' },
+  badgeGrowth: { backgroundColor: '#dcfce7', color: '#166534' },
+  actionTitle: { fontSize: 7.8, color: '#0f172a', fontWeight: 'bold' },
+  actionDue: { fontSize: 7, color: '#64748b', width: '22%', textAlign: 'right', fontWeight: 'bold' },
 
-  // Plano de Ação
-  actionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 5,
-    paddingHorizontal: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
-  },
-  actionLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '75%',
-  },
-  actionBadge: {
-    paddingVertical: 1,
-    paddingHorizontal: 4,
-    borderRadius: 2,
-    fontSize: 6.5,
-    fontWeight: 'bold',
-    marginRight: 6,
-    textTransform: 'uppercase',
-  },
-  badgeUrgent: { backgroundColor: '#fee2e2', color: '#b91c1c' },
-  badgeOrg: { backgroundColor: '#fef3c7', color: '#b45309' },
-  badgeGrowth: { backgroundColor: '#dcfce7', color: '#15803d' },
-
-  actionTitle: {
-    fontSize: 8,
-    fontWeight: 'bold',
-    color: '#1e293b',
-  },
-  actionDue: {
-    fontSize: 7.5,
-    color: '#64748b',
-    width: '25%',
-    textAlign: 'right',
-  },
-
-  // Assinaturas e Rodapé
-  signaturesContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 24,
-    paddingTop: 12,
-  },
-  signatureBlock: {
-    width: '45%',
-    alignItems: 'center',
-  },
-  signatureLine: {
-    width: '100%',
-    borderBottomWidth: 1,
-    borderBottomColor: '#94a3b8',
-    marginBottom: 4,
-  },
-  signatureLabel: {
-    fontSize: 8,
-    fontWeight: 'bold',
-    color: '#0f172a',
-  },
-  signatureRole: {
-    fontSize: 7,
-    color: '#64748b',
-  },
+  signaturesContainer: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 18, paddingHorizontal: 24 },
+  signatureBlock: { width: '40%', alignItems: 'center' },
+  signatureLine: { width: '100%', borderBottomWidth: 1, borderBottomColor: '#334155', marginBottom: 4 },
+  signatureLabel: { fontSize: 8, fontWeight: 'bold', color: '#0f172a' },
+  signatureRole: { fontSize: 7, color: '#64748b' },
 
   footer: {
     position: 'absolute',
-    bottom: 24,
-    left: 40,
-    right: 40,
+    bottom: 18,
+    left: 36,
+    right: 36,
     flexDirection: 'row',
     justifyContent: 'space-between',
     borderTopWidth: 1,
     borderTopColor: '#e2e8f0',
-    paddingTop: 6,
+    paddingTop: 5,
   },
-  footerText: {
-    fontSize: 7,
-    color: '#94a3b8',
-  },
+  footerText: { fontSize: 7, color: '#94a3b8' },
 });
 
-export const ClientExecutivePdfDocument: React.FC<ClientExecutivePdfProps> = ({
-  clientName,
-  clientEmail,
-  clientPhone,
-  consultantName = 'Consultor Especialista AFIC',
-  date,
-  healthScore,
-  healthStatus,
-  monthlyIncome,
-  fixedCosts,
-  totalDebt,
-  totalEquity,
-  savingRate,
-  emergencyFundMonths,
-  riskProfile = 'Moderado',
-  buckets,
-  actionPlans,
-}) => {
+export const ClientExecutivePdfDocument: React.FC<ClientExecutivePdfProps> = (props) => {
+  const {
+    clientName,
+    clientEmail,
+    clientPhone,
+    consultantName = 'Consultor Especialista AFIC',
+    date,
+    referenceMonth,
+    reportType = 'monthly_executive',
+    healthScore,
+    healthStatus,
+    monthlyIncome,
+    fixedCosts,
+    totalDebt,
+    totalEquity,
+    liquidReserve,
+    savingRate,
+    emergencyFundMonths,
+    consultantNotes,
+    profileSummary,
+    buckets,
+    actionPlans,
+  } = props;
+
+  const meta = getReportTypeMeta(reportType);
+  const autoNarrative = generateReportNarrative(props);
+  const achievements = props.achievements ?? autoNarrative.achievements;
+  const attentionPoints = props.attentionPoints ?? autoNarrative.attentionPoints;
+  const nextStepsTips = props.nextStepsTips ?? autoNarrative.nextStepsTips;
+
   const formatCurrency = (val: number) =>
-    `R$ ${Number(val || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
 
   const fixedCostPct = monthlyIncome > 0 ? Math.round((fixedCosts / monthlyIncome) * 100) : 0;
+  const statusLabel = STATUS_PT[healthStatus] || healthStatus.toUpperCase();
 
   return (
-    <Document title={`Relatorio_Executivo_${clientName.replace(/\s+/g, '_')}`} author="AFIC Consultoria">
+    <Document title={`${meta.label}_${clientName.replace(/\s+/g, '_')}`} author="AFIC Consultoria Financeira">
       <Page size="A4" style={styles.page}>
-        {/* Cabeçalho */}
-        <View style={styles.headerContainer}>
+        {/* Cabeçalho Premium Gold */}
+        <View style={styles.headerBanner}>
           <View>
-            <Text style={styles.brandTitle}>AFIC CONSULTORIA FINANCEIRA</Text>
-            <Text style={styles.brandSubtitle}>Wealth Management & Planejamento Patrimonial 360°</Text>
+            <Text style={styles.brandTitle}>AFIC CONSULTORIA</Text>
+            <Text style={styles.brandSubtitle}>{meta.label}</Text>
           </View>
           <View style={styles.headerMeta}>
-            <Text style={styles.metaTextBold}>Cliente: {clientName}</Text>
-            {clientEmail ? <Text style={styles.metaTextMuted}>{clientEmail}</Text> : null}
-            {clientPhone ? <Text style={styles.metaTextMuted}>{clientPhone}</Text> : null}
-            <Text style={styles.metaTextMuted}>Emissão: {date}</Text>
+            <Text style={styles.metaName}>{clientName}</Text>
+            {referenceMonth ? <Text style={styles.metaHighlight}>Competência: {referenceMonth}</Text> : null}
+            {clientEmail ? <Text style={styles.metaMuted}>{clientEmail}</Text> : null}
+            {clientPhone ? <Text style={styles.metaMuted}>{clientPhone}</Text> : null}
+            <Text style={styles.metaMuted}>Emissão: {date}</Text>
           </View>
         </View>
 
-        {/* 1. Raio-X & Indicadores de Saúde Financeira */}
+        {/* Parecer Personalizado do Consultor */}
+        {consultantNotes && consultantNotes.trim() !== '' && (
+          <View style={styles.notesBox} wrap={false}>
+            <Text style={styles.notesTitle}>Mensagem Personalizada do seu Consultor</Text>
+            <Text style={styles.notesText}>{consultantNotes.trim()}</Text>
+          </View>
+        )}
+
+        {/* Panorama Patrimonial */}
         <View style={styles.sectionTitleBox}>
-          <Text style={styles.sectionTitleText}>1. Diagnóstico & Indicadores de Saúde Financeira</Text>
+          <Text style={styles.sectionTitleText}>Panorama Patrimonial & Saúde Financeira</Text>
         </View>
 
-        <View style={styles.kpiRow}>
+        <View style={styles.kpiRow} wrap={false}>
           <View style={styles.kpiCard}>
             <Text style={styles.kpiLabel}>Health Score</Text>
-            <Text style={[styles.kpiValue, styles.kpiHighlight]}>{healthScore}/100</Text>
-            <Text style={{ fontSize: 7, color: '#64748b', marginTop: 2 }}>Status: {healthStatus.toUpperCase()}</Text>
+            <Text style={[styles.kpiValue, styles.kpiGold]}>{healthScore}/100</Text>
+            <Text style={styles.kpiSub}>Status: {statusLabel}</Text>
           </View>
-
           <View style={styles.kpiCard}>
-            <Text style={styles.kpiLabel}>Renda Líquida Mensal</Text>
+            <Text style={styles.kpiLabel}>Renda Mensal</Text>
             <Text style={styles.kpiValue}>{formatCurrency(monthlyIncome)}</Text>
-            <Text style={{ fontSize: 7, color: '#64748b', marginTop: 2 }}>Poupança: {savingRate}%</Text>
+            <Text style={styles.kpiSub}>Poupança estimada: {savingRate}%</Text>
           </View>
-
           <View style={styles.kpiCard}>
             <Text style={styles.kpiLabel}>Custos Fixos</Text>
             <Text style={styles.kpiValue}>{formatCurrency(fixedCosts)}</Text>
-            <Text style={{ fontSize: 7, color: '#64748b', marginTop: 2 }}>Consumo: {fixedCostPct}% da renda</Text>
+            <Text style={styles.kpiSub}>{fixedCostPct}% da renda</Text>
           </View>
-
           <View style={styles.kpiCard}>
-            <Text style={styles.kpiLabel}>Patrimônio Líquido</Text>
-            <Text style={[styles.kpiValue, { color: '#16a34a' }]}>{formatCurrency(totalEquity)}</Text>
-            <Text style={{ fontSize: 7, color: '#64748b', marginTop: 2 }}>
-              {totalDebt > 0 ? `Dívida: ${formatCurrency(totalDebt)}` : `Reserva: ${emergencyFundMonths} meses`}
+            <Text style={styles.kpiLabel}>Patrimônio & Liquidez</Text>
+            <Text style={[styles.kpiValue, styles.kpiGreen]}>{formatCurrency(totalEquity)}</Text>
+            <Text style={styles.kpiSub}>
+              Reserva: {emergencyFundMonths}m{liquidReserve ? ` (${formatCurrency(liquidReserve)})` : ''}
             </Text>
           </View>
         </View>
 
-        {/* 2. Metodologia dos 5 Baldes de Orçamento */}
-        <View style={styles.sectionTitleBox}>
-          <Text style={styles.sectionTitleText}>2. Estratégia dos 5 Baldes de Orçamento Mensal</Text>
-        </View>
-
-        <View style={styles.table}>
-          <View style={styles.tableHeaderRow}>
-            <Text style={[styles.tableHeaderCol, styles.colBucketName]}>Pote / Balde</Text>
-            <Text style={[styles.tableHeaderCol, styles.colBucketPct]}>% Alvo</Text>
-            <Text style={[styles.tableHeaderCol, styles.colBucketAmount]}>Teto Orçado (R$)</Text>
-            <Text style={[styles.tableHeaderCol, styles.colBucketDesc]}>Diretriz Estratégica</Text>
-          </View>
-
-          {buckets.map((b, index) => (
-            <View key={b.type || index} style={[styles.tableRow, index % 2 === 1 ? styles.tableRowEven : {}]}>
-              <Text style={[styles.cellTextBold, styles.colBucketName]}>{b.label}</Text>
-              <Text style={[styles.cellTextBold, styles.colBucketPct, styles.kpiHighlight]}>{b.percentage}%</Text>
-              <Text style={[styles.cellText, styles.colBucketAmount]}>{formatCurrency(b.amount)}</Text>
-              <Text style={[styles.cellText, styles.colBucketDesc]}>
-                {b.description || 'Gestão estratégica de fluxo de caixa.'}
-              </Text>
-            </View>
-          ))}
-        </View>
-
-        {/* 3. Estratégia de Investimentos BESST */}
-        <View style={styles.sectionTitleBox}>
-          <Text style={styles.sectionTitleText}>3. Diretriz de Investimentos & Estratégia BESST</Text>
-        </View>
-
-        <View style={styles.besstBox}>
-          <Text style={styles.besstTitle}>Perfil do Investidor: {riskProfile.toUpperCase()}</Text>
-          <Text style={styles.besstText}>
-            A alocação recomendada prioriza a construção de renda passiva sólida através do método BESST (Bancos, Energia,
-            Saneamento, Seguros e Telecomunicações), ativos indexados ao IPCA+ para blindagem da inflação no longo prazo e
-            Fundos Imobiliários de tijolo/logística para proventos mensais isentos. Rebalanceamento orientado por aportes sem necessidade de giro desnecessário de carteira.
-          </Text>
-        </View>
-
-        {/* 4. Plano de Ação & Próximos Passos */}
-        <View style={styles.sectionTitleBox}>
-          <Text style={styles.sectionTitleText}>4. Plano de Ação Estratégico & Checklist</Text>
-        </View>
-
-        <View style={{ marginBottom: 12 }}>
-          {actionPlans.length === 0 ? (
-            <Text style={{ fontSize: 8, color: '#64748b', fontStyle: 'italic', padding: 6 }}>
-              Nenhuma pendência ou plano de ação crítico registrado para este ciclo.
-            </Text>
-          ) : (
-            actionPlans.slice(0, 6).map((plan) => (
-              <View key={plan.id} style={styles.actionRow}>
-                <View style={styles.actionLeft}>
-                  <Text
-                    style={[
-                      styles.actionBadge,
-                      plan.category === 'urgent'
-                        ? styles.badgeUrgent
-                        : plan.category === 'growth'
-                        ? styles.badgeGrowth
-                        : styles.badgeOrg,
-                    ]}
-                  >
-                    {plan.category || 'Geral'}
-                  </Text>
-                  <Text style={styles.actionTitle}>{plan.title}</Text>
-                </View>
-                <Text style={styles.actionDue}>
-                  {plan.status === 'completed' ? 'CONCLUÍDO' : plan.due_date ? `Prazo: ${new Date(plan.due_date).toLocaleDateString('pt-BR')}` : 'EM ANDAMENTO'}
+        {/* Perfil & Proteção */}
+        {meta.sections.showProfile && profileSummary && (profileSummary.profession || profileSummary.mainGoal || profileSummary.hasLifeInsurance) && (
+          <View style={styles.profileGrid} wrap={false}>
+            {profileSummary.profession && (
+              <View style={styles.profileChip}>
+                <Text style={styles.profileChipLabel}>Profissão / Idade</Text>
+                <Text style={styles.profileChipValue}>
+                  {profileSummary.profession}{profileSummary.age ? ` • ${profileSummary.age} anos` : ''}
                 </Text>
               </View>
-            ))
-          )}
-        </View>
+            )}
+            {profileSummary.mainGoal && (
+              <View style={styles.profileChip}>
+                <Text style={styles.profileChipLabel}>Objetivo Principal</Text>
+                <Text style={styles.profileChipValue}>{profileSummary.mainGoal}</Text>
+              </View>
+            )}
+            <View style={styles.profileChip}>
+              <Text style={styles.profileChipLabel}>Blindagem / Passivos</Text>
+              <Text style={styles.profileChipValue}>
+                Vida: {profileSummary.hasLifeInsurance || 'N/I'} • Dívidas: {totalDebt > 0 ? formatCurrency(totalDebt) : 'Zero'}
+              </Text>
+            </View>
+          </View>
+        )}
 
-        {/* Assinaturas Formais */}
-        <View style={styles.signaturesContainer}>
+        {/* Evolução & Conquistas + Pontos de Atenção */}
+        {(meta.sections.showAchievements || meta.sections.showAttention) && (
+          <View style={styles.twoColRow} wrap={false}>
+            {meta.sections.showAchievements && (
+              <View style={styles.boxGreen}>
+                <Text style={styles.boxGreenTitle}>Evolução & Conquistas</Text>
+                {achievements.map((item, idx) => (
+                  <View key={idx} style={styles.bulletRow}>
+                    <Text style={[styles.bulletDot, { color: '#15803d' }]}>+</Text>
+                    <Text style={styles.bulletText}>{item}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+
+            {meta.sections.showAttention && (
+              <View style={styles.boxAmber}>
+                <Text style={styles.boxAmberTitle}>Pontos de Atenção</Text>
+                {attentionPoints.map((item, idx) => (
+                  <View key={idx} style={styles.bulletRow}>
+                    <Text style={[styles.bulletDot, { color: '#dc2626' }]}>!</Text>
+                    <Text style={styles.bulletText}>{item}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+        )}
+
+        {/* Dicas de Próximos Passos */}
+        {meta.sections.showNextSteps && nextStepsTips.length > 0 && (
+          <View style={styles.tipsBox} wrap={false}>
+            <Text style={styles.tipsTitle}>Dicas de Próximos Passos (Próximos 30 Dias)</Text>
+            {nextStepsTips.map((tip, idx) => (
+              <View key={idx} style={styles.bulletRow}>
+                <Text style={[styles.bulletDot, styles.kpiGold]}>{idx + 1}.</Text>
+                <Text style={styles.bulletText}>{tip}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* 5 Baldes */}
+        {meta.sections.showBuckets && (
+          <View wrap={false}>
+            <View style={styles.sectionTitleBox}>
+              <Text style={styles.sectionTitleText}>Estratégia dos 5 Baldes de Orçamento</Text>
+            </View>
+            <View style={styles.table}>
+              <View style={styles.tableHeaderRow}>
+                <Text style={[styles.tableHeaderCol, styles.colBucketName]}>Balde</Text>
+                <Text style={[styles.tableHeaderCol, styles.colBucketPct]}>% Alvo</Text>
+                <Text style={[styles.tableHeaderCol, styles.colBucketAmount]}>Valor Mensal</Text>
+                <Text style={[styles.tableHeaderCol, styles.colBucketDesc]}>Diretriz</Text>
+              </View>
+              {buckets.map((b, index) => (
+                <View key={b.type || index} style={[styles.tableRow, index % 2 === 1 ? styles.tableRowEven : {}]}>
+                  <Text style={[styles.cellTextBold, styles.colBucketName]}>{b.label}</Text>
+                  <Text style={[styles.cellTextBold, styles.colBucketPct, styles.kpiGold]}>{b.percentage}%</Text>
+                  <Text style={[styles.cellText, styles.colBucketAmount]}>{formatCurrency(b.amount)}</Text>
+                  <Text style={[styles.cellText, styles.colBucketDesc]}>{b.description || 'Alocação planejada.'}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* Política AFIC 50/50 */}
+        {meta.sections.showPortfolio && (
+          <View wrap={false}>
+            <View style={styles.sectionTitleBox}>
+              <Text style={styles.sectionTitleText}>Política AFIC — Balanceado Acumulação (50% RF / 50% RV)</Text>
+            </View>
+            <View style={styles.table}>
+              <View style={styles.tableHeaderRow}>
+                <Text style={[styles.tableHeaderCol, styles.colClassName]}>Classe de Ativos</Text>
+                <Text style={[styles.tableHeaderCol, styles.colClassTarget]}>Peso Alvo</Text>
+              </View>
+              {PORTFOLIO_CLASSES.map((item, idx) => (
+                <View key={item.name} style={[styles.tableRow, idx % 2 === 1 ? styles.tableRowEven : {}]}>
+                  <Text style={[styles.cellText, styles.colClassName]}>{item.name}</Text>
+                  <Text style={[styles.cellTextBold, styles.colClassTarget, styles.kpiGold]}>{item.target}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* Plano de Ação */}
+        {meta.sections.showActionPlan && (
+          <View wrap={false}>
+            <View style={styles.sectionTitleBox}>
+              <Text style={styles.sectionTitleText}>Plano de Ação & Checklist</Text>
+            </View>
+            <View style={{ marginBottom: 6 }}>
+              {actionPlans.length === 0 ? (
+                <Text style={{ fontSize: 8, color: '#64748b', fontStyle: 'italic', padding: 6 }}>
+                  Nenhuma pendência crítica registrada para este ciclo.
+                </Text>
+              ) : (
+                actionPlans.slice(0, 7).map((plan) => (
+                  <View key={plan.id} style={styles.actionRow}>
+                    <View style={styles.actionLeft}>
+                      <Text
+                        style={[
+                          styles.actionBadge,
+                          plan.category === 'urgent'
+                            ? styles.badgeUrgent
+                            : plan.category === 'growth'
+                            ? styles.badgeGrowth
+                            : styles.badgeOrg,
+                        ]}
+                      >
+                        {CATEGORY_PT[plan.category || 'organization'] || 'AÇÃO'}
+                      </Text>
+                      <Text style={styles.actionTitle}>{plan.title}</Text>
+                    </View>
+                    <Text style={styles.actionDue}>
+                      {plan.status === 'completed'
+                        ? 'CONCLUÍDO'
+                        : plan.due_date
+                        ? `Prazo: ${new Date(plan.due_date).toLocaleDateString('pt-BR')}`
+                        : 'EM ANDAMENTO'}
+                    </Text>
+                  </View>
+                ))
+              )}
+            </View>
+          </View>
+        )}
+
+        {/* Assinaturas */}
+        <View style={styles.signaturesContainer} wrap={false}>
           <View style={styles.signatureBlock}>
             <View style={styles.signatureLine} />
             <Text style={styles.signatureLabel}>{consultantName}</Text>
-            <Text style={styles.signatureRole}>Planejador Financeiro • AFIC</Text>
+            <Text style={styles.signatureRole}>Consultor Especialista • AFIC</Text>
           </View>
           <View style={styles.signatureBlock}>
             <View style={styles.signatureLine} />
             <Text style={styles.signatureLabel}>{clientName}</Text>
-            <Text style={styles.signatureRole}>Cliente / Investidor</Text>
+            <Text style={styles.signatureRole}>Cliente AFIC</Text>
           </View>
         </View>
 
-        {/* Rodapé / Compliance */}
+        {/* Rodapé */}
         <View style={styles.footer} fixed>
           <Text style={styles.footerText}>
-            AFIC Consultoria Financeira • Relatório Confidencial de Planejamento Patrimonial
+            AFIC Consultoria Financeira • {meta.label}
           </Text>
           <Text
             style={styles.footerText}

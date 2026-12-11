@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
-  X, Calculator, Minus, Plus, Sparkles, RefreshCw, CheckCircle2
+  X, Calculator, Minus, Plus, Sparkles, RefreshCw, CheckCircle2, TrendingUp
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { fetchMultipleQuotes } from '../../lib/brapi';
@@ -24,6 +24,9 @@ interface SimulatedItem {
   calculatedQuantity: number;
   allocatedAmount: number;
   unitPrice: number;
+  currentHolding: number;
+  currentWeightPct: number;
+  rebalancePriority: 'high' | 'aligned' | 'overweight';
 }
 
 export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimulatorModalProps> = ({
@@ -40,6 +43,7 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
   const [selectedMap, setSelectedMap] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState<boolean>(false);
   const [internalLivePrices, setInternalLivePrices] = useState<Record<string, number>>({});
+  const [existingAssetsList, setExistingAssetsList] = useState<any[]>([]);
 
   // Sync profile when opened
   useEffect(() => {
@@ -48,8 +52,33 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
     }
   }, [isOpen, initialProfileId]);
 
+  // Load existing client assets for intelligent rebalancing calculation
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const fetchExisting = async () => {
+      try {
+        const { data: userData } = await supabase.auth.getUser();
+        const uid = targetUserId || userData?.user?.id;
+        if (!uid) return;
+
+        const { data, error } = await supabase
+          .from('client_assets')
+          .select('*')
+          .eq('user_id', uid);
+
+        if (!error && data) {
+          setExistingAssetsList(data);
+        }
+      } catch (err) {
+        console.error('Error fetching existing assets:', err);
+      }
+    };
+    fetchExisting();
+  }, [isOpen, targetUserId]);
+
   const activeProfile = useMemo(() => {
-    return RECOMMENDED_PROFILES.find(p => p.id === selectedProfileId) || RECOMMENDED_PROFILES[1];
+    return RECOMMENDED_PROFILES.find(p => p.id === selectedProfileId) || RECOMMENDED_PROFILES[0];
   }, [selectedProfileId]);
 
   const numericAmount = useMemo(() => {
@@ -93,24 +122,60 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
     fetchPrices();
   }, [activeProfile, isOpen]);
 
-  // Calculate allocations per asset
+  // Calculate intelligent rebalancing allocations per asset
   const simulatedItems: SimulatedItem[] = useMemo(() => {
+    // 1. Map existing holdings and calculate current portfolio value
+    const existingMap = new Map<string, number>();
+    let totalExistingValue = 0;
+
+    existingAssetsList.forEach(a => {
+      const val = Number(a.total_value) || (Number(a.quantity) * Number(a.current_price || a.average_price));
+      existingMap.set(a.ticker.trim().toUpperCase(), val);
+      totalExistingValue += val;
+    });
+
+    const projectedTotal = totalExistingValue + numericAmount;
+
+    // 2. Calculate deficit towards ideal targetWeight
+    let totalDeficits = 0;
+    const deficitsMap = new Map<string, number>();
+
+    activeProfile.assets.forEach(asset => {
+      const upperTicker = asset.ticker.trim().toUpperCase();
+      const currentHolding = existingMap.get(upperTicker) || 0;
+      const idealHolding = (projectedTotal * asset.targetWeight) / 100;
+      const deficit = Math.max(0, idealHolding - currentHolding);
+      deficitsMap.set(asset.id, deficit);
+      totalDeficits += deficit;
+    });
+
+    const isRebalanceModeActive = totalExistingValue > 0 && totalDeficits > 0;
+
     return activeProfile.assets.map(asset => {
       const isSelected = selectedMap[asset.id] !== false;
-      const targetBudget = (numericAmount * asset.targetWeight) / 100;
+      const upperTicker = asset.ticker.trim().toUpperCase();
+      const currentHolding = existingMap.get(upperTicker) || 0;
+      const currentWeightPct = totalExistingValue > 0 ? (currentHolding / totalExistingValue) * 100 : 0;
+
+      // Intelligent allocation vs. proportional allocation
+      let targetBudget = 0;
+      if (isRebalanceModeActive) {
+        const deficit = deficitsMap.get(asset.id) || 0;
+        targetBudget = totalDeficits > 0 ? (deficit / totalDeficits) * numericAmount : 0;
+      } else {
+        targetBudget = (numericAmount * asset.targetWeight) / 100;
+      }
       
-      const realTimePrice = livePrices[asset.ticker.trim().toUpperCase()] || internalLivePrices[asset.ticker.trim().toUpperCase()] || asset.currentPrice;
+      const realTimePrice = livePrices[upperTicker] || internalLivePrices[upperTicker] || asset.currentPrice;
       const unitPrice = realTimePrice > 0 ? realTimePrice : 100;
 
       let calculatedQuantity = 0;
       let allocatedAmount = 0;
 
       if (asset.category === 'Renda Fixa') {
-        // For fixed income, allocate whole financial value
         calculatedQuantity = customQuantities[asset.id] !== undefined ? customQuantities[asset.id] : 1;
         allocatedAmount = isSelected ? (customQuantities[asset.id] !== undefined ? customQuantities[asset.id] : targetBudget) : 0;
       } else {
-        // For shares/FIIs/ETFs, round to whole integer shares
         if (customQuantities[asset.id] !== undefined) {
           calculatedQuantity = customQuantities[asset.id];
         } else {
@@ -119,16 +184,26 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
         allocatedAmount = isSelected ? calculatedQuantity * unitPrice : 0;
       }
 
+      let rebalancePriority: 'high' | 'aligned' | 'overweight' = 'aligned';
+      if (currentWeightPct < asset.targetWeight - 1) {
+        rebalancePriority = 'high';
+      } else if (currentWeightPct > asset.targetWeight + 2) {
+        rebalancePriority = 'overweight';
+      }
+
       return {
         asset,
         selected: isSelected,
         targetBudget,
         calculatedQuantity,
         allocatedAmount,
-        unitPrice
+        unitPrice,
+        currentHolding,
+        currentWeightPct,
+        rebalancePriority
       };
     });
-  }, [activeProfile, numericAmount, selectedMap, customQuantities, livePrices, internalLivePrices]);
+  }, [activeProfile, numericAmount, selectedMap, customQuantities, livePrices, internalLivePrices, existingAssetsList]);
 
   const totalAllocated = useMemo(() => {
     return simulatedItems.reduce((sum, item) => sum + (item.selected ? item.allocatedAmount : 0), 0);
@@ -181,7 +256,7 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
         return;
       }
 
-      // 1. Fetch existing client assets for consolidation
+      // Fetch existing client assets for consolidation
       const { data: existingAssets, error: fetchErr } = await supabase
         .from('client_assets')
         .select('*')
@@ -206,7 +281,6 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
         const existing = existingMap.get(upperTicker);
 
         if (item.asset.category === 'Renda Fixa') {
-          // Renda Fixa: add to existing value or insert new
           if (existing) {
             const newTotalVal = (existing.total_value || 0) + item.allocatedAmount;
             const newQty = (existing.quantity || 1) + 1;
@@ -236,7 +310,6 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
             insertedCount++;
           }
         } else {
-          // Equities, FIIs, ETFs: consolidate shares and weighted average price
           const buyQty = item.calculatedQuantity;
           const buyPrice = item.unitPrice;
 
@@ -247,14 +320,15 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
             const weightedAvgPrice = totalQty > 0 
               ? ((currentQty * currentAvgPrice) + (buyQty * buyPrice)) / totalQty 
               : buyPrice;
-            const newTotalVal = totalQty * (livePrices[upperTicker] || internalLivePrices[upperTicker] || item.asset.currentPrice || weightedAvgPrice);
+            const currentP = livePrices[upperTicker] || internalLivePrices[upperTicker] || item.asset.currentPrice || weightedAvgPrice;
+            const newTotalVal = totalQty * currentP;
 
             await supabase
               .from('client_assets')
               .update({
                 quantity: totalQty,
                 average_price: parseFloat(weightedAvgPrice.toFixed(2)),
-                current_price: livePrices[upperTicker] || internalLivePrices[upperTicker] || item.asset.currentPrice || weightedAvgPrice,
+                current_price: currentP,
                 total_value: parseFloat(newTotalVal.toFixed(2)),
                 updated_at: new Date().toISOString()
               })
@@ -300,18 +374,23 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
   if (!isOpen) return null;
 
   return (
-    <div style={{ 
-      zIndex: 999999,
-      position: 'fixed',
-      top: 0, left: 0, right: 0, bottom: 0,
-      display: 'flex',
-      alignItems: 'flex-start',
-      justifyContent: 'center',
-      padding: '1rem',
-      background: 'rgba(0, 0, 0, 0.85)',
-      backdropFilter: 'blur(8px)',
-      overflowY: 'auto'
-    }}>
+    <div 
+      style={{ 
+        zIndex: 999999,
+        position: 'fixed',
+        top: 0, left: 0, right: 0, bottom: 0,
+        display: 'flex',
+        alignItems: 'flex-start',
+        justifyContent: 'center',
+        padding: '1rem',
+        background: 'rgba(0, 0, 0, 0.85)',
+        backdropFilter: 'blur(10px)',
+        overflowY: 'auto'
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="simulator-modal-title"
+    >
       <div 
         style={{ 
           maxWidth: '1100px', 
@@ -319,10 +398,10 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
           maxHeight: 'calc(100vh - 2rem)', 
           display: 'flex', 
           flexDirection: 'column', 
-          borderRadius: '16px',
-          background: '#0f172a',
-          border: '1px solid rgba(255, 255, 255, 0.15)',
-          boxShadow: '0 25px 60px rgba(0,0,0,0.9)',
+          borderRadius: 'var(--r-xl)',
+          background: 'var(--bg-card-solid)',
+          border: '1px solid var(--border-color)',
+          boxShadow: '0 25px 60px rgba(0,0,0,0.85)',
           overflow: 'hidden',
           margin: 'auto 0'
         }}
@@ -335,59 +414,41 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
           display: 'flex', 
           justifyContent: 'space-between', 
           alignItems: 'center',
-          background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.08) 0%, rgba(139, 92, 246, 0.05) 100%)'
+          background: 'var(--grad-surface)'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <div style={{ 
-              width: '40px', 
-              height: '40px', 
+              width: '42px', 
+              height: '42px', 
               borderRadius: 'var(--r-md)', 
-              background: 'var(--primary-color)', 
-              color: '#fff', 
+              background: 'var(--grad-brand)', 
+              color: '#0A0A0C', 
               display: 'flex', 
               alignItems: 'center', 
               justifyContent: 'center',
-              boxShadow: '0 4px 10px rgba(59, 130, 246, 0.3)'
+              boxShadow: '0 4px 14px var(--brand-glow-sm)'
             }}>
               <Calculator size={22} />
             </div>
             <div>
-              <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                Simulador de Aporte & Compra Guiada
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: 'var(--r-full)', background: 'rgba(16, 185, 129, 0.15)', color: 'var(--success)' }}>
-                  AFIC PRO
+              <h2 id="simulator-modal-title" style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0 }}>
+                Simulador de Aporte & Rebalanceamento Inteligente
+                <span className="afic-badge afic-badge--brand" style={{ fontSize: '0.7rem' }}>
+                  AFIC WEALTH
                 </span>
               </h2>
-              <p style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
-                Digite o valor disponível e veja exatamente quantas cotas comprar em cada ativo para replicar a estratégia recomendada.
+              <p style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0' }}>
+                Algoritmo automático: direciona o novo aporte para os ativos que estão abaixo da meta ideal, sem precisar vender nada.
               </p>
             </div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <Button 
-              type="button" 
-              onClick={handleConfirmAndSave} 
-              disabled={saving || totalAllocated <= 0}
-              size="sm"
-              style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'var(--success)', color: '#fff', fontWeight: 800 }}
-            >
-              {saving ? (
-                <>
-                  <RefreshCw className="anim-spin" size={14} /> Salvando...
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 size={16} /> Salvar Carteira
-                </>
-              )}
-            </Button>
-
             <button 
               onClick={onClose} 
               style={{ 
-                background: 'rgba(255, 255, 255, 0.1)', 
-                border: 'none', 
+                background: 'var(--bg-input)', 
+                border: '1px solid var(--border-color)', 
                 color: 'var(--text-muted)', 
                 cursor: 'pointer', 
                 padding: '0.5rem',
@@ -396,6 +457,7 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
                 alignItems: 'center',
                 justifyContent: 'center'
               }}
+              aria-label="Fechar simulador"
             >
               <X size={20} />
             </button>
@@ -406,12 +468,12 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
         <div style={{ padding: '1.5rem', overflowY: 'auto', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           
           {/* Top Controls: Profile Selection & Amount Input */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
             
             {/* Strategy Profile Picker */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
               <label style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                1. Selecione a Estratégia Desejada:
+                1. Estratégia Recomendada
               </label>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '0.5rem' }}>
                 {RECOMMENDED_PROFILES.map(p => {
@@ -422,11 +484,11 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
                       type="button"
                       onClick={() => setSelectedProfileId(p.id)}
                       style={{
-                        padding: '0.6rem 0.5rem',
+                        padding: '0.65rem 0.5rem',
                         borderRadius: 'var(--r-md)',
-                        border: isSelected ? '2px solid var(--primary-color)' : '1px solid var(--border-color)',
-                        background: isSelected ? 'rgba(59, 130, 246, 0.1)' : 'var(--bg-secondary)',
-                        color: isSelected ? 'var(--primary-color)' : 'var(--text-primary)',
+                        border: isSelected ? '2px solid var(--brand-primary)' : '1px solid var(--border-color)',
+                        background: isSelected ? 'rgba(234, 179, 8, 0.12)' : 'var(--bg-input)',
+                        color: isSelected ? 'var(--brand-primary)' : 'var(--text-primary)',
                         fontWeight: 700,
                         fontSize: '0.8rem',
                         cursor: 'pointer',
@@ -450,10 +512,10 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
             {/* Investment Amount Input */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
               <label style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                2. Valor Disponível para Investir (R$):
+                2. Valor do Aporte Mensal (R$)
               </label>
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                <span style={{ position: 'absolute', left: '12px', fontWeight: 700, color: 'var(--primary-color)', fontSize: '1.1rem' }}>
+                <span style={{ position: 'absolute', left: '12px', fontWeight: 800, color: 'var(--brand-primary)', fontSize: '1.1rem' }}>
                   R$
                 </span>
                 <input
@@ -461,17 +523,11 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
                   value={amountInput}
                   onChange={e => setAmountInput(e.target.value)}
                   placeholder="Ex: 5000"
+                  className="money-input-field"
                   style={{
-                    width: '100%',
-                    padding: '0.65rem 0.75rem 0.65rem 2.5rem',
+                    paddingLeft: '2.5rem',
                     fontSize: '1.15rem',
-                    fontWeight: 800,
-                    borderRadius: 'var(--r-md)',
-                    border: '2px solid var(--primary-color)',
-                    background: 'var(--bg-input, var(--card-bg))',
-                    color: 'var(--text-primary)',
-                    outline: 'none',
-                    boxShadow: '0 2px 8px rgba(59, 130, 246, 0.15)'
+                    fontWeight: 800
                   }}
                 />
               </div>
@@ -483,12 +539,12 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
                     onClick={() => setAmountInput(shortcut)}
                     style={{
                       flex: 1,
-                      padding: '0.25rem',
+                      padding: '0.3rem',
                       borderRadius: 'var(--r-sm)',
                       border: '1px solid var(--border-color)',
-                      background: 'var(--bg-secondary)',
+                      background: 'var(--bg-input)',
                       fontSize: '0.72rem',
-                      fontWeight: 600,
+                      fontWeight: 700,
                       color: 'var(--text-secondary)',
                       cursor: 'pointer'
                     }}
@@ -503,15 +559,15 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
 
           {/* Allocation Breakdown Table */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.5rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                Distribuição Sugerida ({simulatedItems.filter(s => s.selected).length} de {simulatedItems.length} ativos selecionados)
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <span style={{ fontSize: '0.875rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                Recomendação de Compra ({simulatedItems.filter(s => s.selected).length} de {simulatedItems.length} ativos selecionados)
               </span>
               <div style={{ display: 'flex', gap: '0.5rem', fontSize: '0.75rem' }}>
                 <button 
                   type="button" 
                   onClick={() => handleSelectAll(true)}
-                  style={{ background: 'none', border: 'none', color: 'var(--primary-color)', cursor: 'pointer', fontWeight: 700 }}
+                  style={{ background: 'none', border: 'none', color: 'var(--brand-primary)', cursor: 'pointer', fontWeight: 700 }}
                 >
                   Marcar Todos
                 </button>
@@ -530,14 +586,14 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
               borderRadius: 'var(--r-md)', 
               border: '1px solid var(--border-color)', 
               overflowX: 'auto', 
-              background: 'var(--bg-secondary)' 
+              background: 'var(--bg-surface)' 
             }}>
               <div style={{ minWidth: '780px' }}>
                 <div style={{ 
                   display: 'grid', 
-                  gridTemplateColumns: '40px 2fr 1.2fr 1.2fr 1.5fr 1.5fr', 
-                  padding: '0.6rem 0.75rem', 
-                  background: 'var(--card-bg)', 
+                  gridTemplateColumns: '40px 2fr 1.2fr 1.2fr 1.4fr 1.5fr', 
+                  padding: '0.65rem 0.85rem', 
+                  background: 'var(--bg-input)', 
                   borderBottom: '1px solid var(--border-color)',
                   fontSize: '0.75rem',
                   fontWeight: 800,
@@ -563,8 +619,8 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
                       key={item.asset.id}
                       style={{ 
                         display: 'grid', 
-                        gridTemplateColumns: '40px 2fr 1.2fr 1.2fr 1.5fr 1.5fr', 
-                        padding: '0.65rem 0.75rem', 
+                        gridTemplateColumns: '40px 2fr 1.2fr 1.2fr 1.4fr 1.5fr', 
+                        padding: '0.75rem 0.85rem', 
                         alignItems: 'center',
                         borderBottom: '1px solid var(--border-color)',
                         background: isChecked ? 'transparent' : 'rgba(0,0,0,0.02)',
@@ -579,34 +635,33 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
                           type="checkbox"
                           checked={isChecked}
                           onChange={() => toggleSelect(item.asset.id)}
-                          style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: 'var(--primary-color)' }}
+                          style={{ width: '16px', height: '16px', cursor: 'pointer', accentColor: 'var(--brand-primary)' }}
+                          aria-label={`Selecionar ${item.asset.ticker}`}
                         />
                       </div>
 
                       {/* Ticker & Name */}
                       <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                           <strong style={{ color: 'var(--text-primary)', fontSize: '0.875rem' }}>
                             {item.asset.ticker}
                           </strong>
-                          <span style={{ 
-                            fontSize: '0.65rem', 
-                            padding: '0.1rem 0.35rem', 
-                            borderRadius: 'var(--r-sm)', 
-                            background: 'rgba(59, 130, 246, 0.1)', 
-                            color: 'var(--primary-color)',
-                            fontWeight: 700 
-                          }}>
+                          <span className="afic-badge afic-badge--brand" style={{ fontSize: '0.65rem' }}>
                             {item.asset.category}
                           </span>
+                          {item.rebalancePriority === 'high' && (
+                            <span className="afic-badge afic-badge--warning" style={{ fontSize: '0.62rem', padding: '0.1rem 0.35rem' }}>
+                              <TrendingUp size={11} style={{ marginRight: '2px', display: 'inline' }} /> Aporte Prioritário
+                            </span>
+                          )}
                         </div>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '140px' }}>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '200px' }}>
                           {item.asset.name}
                         </span>
                       </div>
 
                       {/* Current Price */}
-                      <div style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
+                      <div style={{ color: 'var(--text-secondary)', fontSize: '0.825rem' }}>
                         {isRF 
                           ? '100% Taxa' 
                           : item.unitPrice.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
@@ -615,7 +670,7 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
                       {/* Target Weight */}
                       <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
                         {item.asset.targetWeight}%
-                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'block', fontWeight: 400 }}>
+                        <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', display: 'block', fontWeight: 500 }}>
                           (Meta: {item.targetBudget.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })})
                         </span>
                       </div>
@@ -633,21 +688,22 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
                               onClick={() => handleAdjustQuantity(item.asset.id, -1, item.calculatedQuantity)}
                               disabled={!isChecked || item.calculatedQuantity <= 0}
                               style={{
-                                width: '22px',
-                                height: '22px',
+                                width: '24px',
+                                height: '24px',
                                 borderRadius: '4px',
                                 border: '1px solid var(--border-color)',
-                                background: 'var(--card-bg)',
+                                background: 'var(--bg-input)',
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 color: 'var(--text-primary)'
                               }}
+                              aria-label="Diminuir quantidade"
                             >
                               <Minus size={12} />
                             </button>
-                            <span style={{ fontWeight: 800, minWidth: '28px', textAlign: 'center', color: 'var(--text-primary)' }}>
+                            <span style={{ fontWeight: 800, minWidth: '32px', textAlign: 'center', color: 'var(--text-primary)' }}>
                               {item.calculatedQuantity}
                             </span>
                             <button
@@ -655,17 +711,18 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
                               onClick={() => handleAdjustQuantity(item.asset.id, 1, item.calculatedQuantity)}
                               disabled={!isChecked}
                               style={{
-                                width: '22px',
-                                height: '22px',
+                                width: '24px',
+                                height: '24px',
                                 borderRadius: '4px',
                                 border: '1px solid var(--border-color)',
-                                background: 'var(--card-bg)',
+                                background: 'var(--bg-input)',
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 color: 'var(--text-primary)'
                               }}
+                              aria-label="Aumentar quantidade"
                             >
                               <Plus size={12} />
                             </button>
@@ -673,32 +730,32 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
                         )}
                       </div>
 
-                      {/* Allocated Value */}
-                      <div style={{ textAlign: 'right', fontWeight: 800, color: isChecked ? 'var(--primary-color)' : 'var(--text-muted)' }}>
+                      {/* Allocated Total */}
+                      <div style={{ textAlign: 'right', fontWeight: 800, color: isChecked ? 'var(--brand-primary)' : 'var(--text-muted)' }}>
                         {item.allocatedAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                       </div>
 
                     </div>
                   );
                 })}
+                </div>
               </div>
-            </div>
             </div>
           </div>
 
-          {/* Financial Summary Box */}
+          {/* Consolidated Financial Summary Strip */}
           <div style={{ 
             display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
-            gap: '0.75rem', 
+            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', 
+            gap: '1rem', 
             padding: '1rem 1.25rem', 
-            borderRadius: 'var(--r-md)', 
-            background: 'var(--bg-secondary)',
-            border: '1px solid var(--border-color)'
+            background: 'var(--bg-surface)', 
+            border: '1px solid var(--border-color)', 
+            borderRadius: 'var(--r-md)' 
           }}>
             <div>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
-                Total Disponível
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+                Total do Aporte
               </span>
               <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '0.15rem' }}>
                 {numericAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
@@ -706,7 +763,7 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
             </div>
 
             <div>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
                 Total a Comprar
               </span>
               <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--success)', marginTop: '0.15rem' }}>
@@ -715,10 +772,10 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
             </div>
 
             <div>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
-                Sobra na Corretora
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
+                Sobra para Caixa
               </span>
-              <div style={{ fontSize: '1.2rem', fontWeight: 800, color: cashLeftover > 0 ? '#3b82f6' : 'var(--text-muted)', marginTop: '0.15rem' }}>
+              <div style={{ fontSize: '1.2rem', fontWeight: 800, color: cashLeftover > 0 ? 'var(--brand-primary)' : 'var(--text-muted)', marginTop: '0.15rem' }}>
                 {cashLeftover.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
               </div>
             </div>
@@ -730,17 +787,17 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
         <div style={{ 
           flex: '0 0 auto',
           padding: '1.25rem 1.5rem', 
-          borderTop: '1px solid rgba(255, 255, 255, 0.1)', 
+          borderTop: '1px solid var(--border-color)', 
           display: 'flex', 
           justifyContent: 'space-between', 
           alignItems: 'center', 
           flexWrap: 'wrap', 
           gap: '1rem',
-          background: '#0b1120'
+          background: 'var(--bg-surface)'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
-            <Sparkles size={16} color="var(--primary-color)" />
-            <span>As novas posições serão consolidadas automaticamente no seu Preço Médio.</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-secondary)', fontSize: '0.825rem' }}>
+            <Sparkles size={16} color="var(--brand-primary)" />
+            <span>As novas posições serão consolidadas automaticamente no seu Preço Médio ponderado.</span>
           </div>
 
           <div style={{ display: 'flex', gap: '0.75rem' }}>
@@ -749,9 +806,10 @@ export const PortfolioInvestmentSimulatorModal: React.FC<PortfolioInvestmentSimu
             </Button>
             <Button 
               type="button" 
+              variant="primary"
               onClick={handleConfirmAndSave} 
               disabled={saving || totalAllocated <= 0}
-              style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: '180px', justifyContent: 'center' }}
+              style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: '190px', justifyContent: 'center' }}
             >
               {saving ? (
                 <>

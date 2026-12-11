@@ -1,49 +1,79 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { 
   GraduationCap, Play, BookOpen, Award, CheckCircle2, 
-  Search, Shield, ArrowRight,
-  Lock, Wrench, Sparkles, ArrowLeft
+  Search, ArrowRight, Clock
 } from 'lucide-react';
-import { Card } from '../../components/ui/Card';
-import { Button } from '../../components/ui/Button';
+import { BentoCard } from '../../components/ui/BentoGrid';
 import { EducationCardModal, type EducationItem } from './components/EducationCardModal';
 import { useAuth } from '../../context/AuthContext';
+import { PremiumPaywall } from '../../components/ui/PremiumPaywall';
 import toast from 'react-hot-toast';
 
 export const ACADEMY_ITEMS: EducationItem[] = [
-  // Vídeos Rápidos (Reels Style / Aulas Curtas)
+  // ── Aulas Curtas em Vídeo (Microlearning) ──
+  {
+    id: 'vid-besst',
+    title: 'Estratégia BESST: Os 5 Setores Perenes da B3',
+    category: 'Ações',
+    duration: '4:15 min',
+    level: 'Iniciante',
+    type: 'video',
+    videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+    summary: 'Conheça a estratégia BESST (Bancos, Energia, Saneamento, Seguros e Telecom), a espinha dorsal de empresas altamente rentáveis, reguladas e pagadoras de dividendos previsíveis.',
+    contentPoints: [
+      'Setores indispensáveis à sociedade: demandados mesmo em crises profundas',
+      'Barreiras de entrada gigantescas e contratos com reajuste por inflação (IPCA/IGP-M)',
+      'Fluxo contínuo de caixa distribuído aos acionistas como proventos e JCP'
+    ],
+    keyTakeaway: 'Investir na estratégia BESST é comprar fatias dos negócios mais sólidos e lucrativos da história do país.'
+  },
+  {
+    id: 'vid-reserva',
+    title: 'Reserva de Emergência: Liquidez Real e Cobertura de Custo Fixo',
+    category: 'Baldes',
+    duration: '3:30 min',
+    level: 'Iniciante',
+    type: 'video',
+    videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+    summary: 'A regra de ouro da AFIC: antes de buscar rentabilidade arrojada, blinde entre 6 e 12 meses do seu Custo Fixo com liquidez imediata (D+0).',
+    contentPoints: [
+      'A base de cálculo é o seu Custo Fixo real, não sua renda total',
+      'Onde alocar: Tesouro Selic e CDBs 100%+ do CDI de bancos sólidos com garantia do FGC',
+      'Nunca confunda reserva de emergência com investimento para rentabilizar patrimônio'
+    ],
+    keyTakeaway: 'A reserva de emergência compra noites de sono e impede que você venda ativos na baixa em momentos de imprevisto.'
+  },
   {
     id: 'vid-1',
-    title: 'O que é a Estratégia dos Baldes?',
+    title: 'O que é a Metodologia dos 5 Baldes AFIC?',
     category: 'Baldes',
     duration: '2:30 min',
     level: 'Iniciante',
     type: 'video',
-    videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ', // Placeholder video embed
+    videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
     summary: 'Entenda como a AFIC organiza seu patrimônio em baldes estratégicos (Custo Fixo, Conforto, Metas, Lazer e Investimentos) para proteger seu estilo de vida.',
     contentPoints: [
-      'Separação clara entre dinheiro de gastos recorrentes e patrimônio de longo prazo',
-      'Proteção psicológica contra volatilidade do mercado',
-      'Matemática financeira aplicada à paz de espírito'
+      'Separação clara entre dinheiro de gastos correntes e patrimônio de longo prazo',
+      'Eliminação da culpa nos momentos de lazer com orçamento pré-delimitado',
+      'Aporte mensal automático no balde de investimentos assim que a renda cai na conta'
     ],
     keyTakeaway: 'Não existe investimento perfeito se o seu fluxo de caixa diário estiver desorganizado. Os baldes trazem clareza!'
   },
   {
-    id: 'vid-2',
-    title: 'Por que a Poupança faz você PERDER dinheiro?',
-    category: 'Fundamentos',
-    duration: '3:15 min',
-    level: 'Iniciante',
+    id: 'vid-amort',
+    title: 'Hack de Amortização: Quitar 30 Anos de Financiamento em 5',
+    category: 'Planejamento',
+    duration: '4:45 min',
+    level: 'Intermediário',
     type: 'video',
     videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-    summary: 'A ilusão do rendimento fixo. Descubra como a inflação corroeu mais de 40% do poder de compra de quem deixou dinheiro parado na poupança.',
+    summary: 'A matemática secreta dos bancos: como amortizações extraordinárias pelo prazo no modelo SAC eliminam parcelas de juros em cascata.',
     contentPoints: [
-      'Regra dos 70% do CDI na poupança',
-      'Efeito silencioso do IPCA na perda de poder de compra',
-      'Alternativas de liquidez diária com garantia do Tesouro Nacional'
+      'A prestação mensal é composta em grande parte por juros; amortizar reduz direto o saldo devedor principal',
+      'Amortizar R$ 1.000,00 extraordinários pode abater até R$ 4.000,00 em parcelas futuras',
+      'Comparativo: reduzir prazo vs. reduzir parcela (sempre escolha reduzir prazo para máxima economia)'
     ],
-    keyTakeaway: 'Deixar dinheiro na poupança não é ter segurança, é aceitar perder poder de compra todo mês.'
+    keyTakeaway: 'Acelerar amortizações é a forma mais rápida de destravar fluxo de caixa e economizar centenas de milhares de reais em juros.'
   },
   {
     id: 'vid-3',
@@ -53,122 +83,147 @@ export const ACADEMY_ITEMS: EducationItem[] = [
     level: 'Intermediário',
     type: 'video',
     videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-    summary: 'Tudo sobre Fundos Imobiliários de Tijolo e Papel. Saiba como receber aluguéis pingando na conta sem ter que gerenciar imóveis.',
+    summary: 'Tudo sobre Fundos Imobiliários de Tijolo e Papel. Saiba como receber aluguéis mensais pingando na conta sem ter que gerenciar inquilinos físicos.',
     contentPoints: [
-      'Isenção de Imposto de Renda nos proventos mensais para pessoas físicas',
-      'Diversificação em galpões logísticos AAA, shoppings e lajes corporativas',
-      'Diferença entre FII de Tijolo (imóveis reais) e FII de Papel (títulos de crédito)'
+      'Isenção total de Imposto de Renda nos proventos mensais para pessoas físicas',
+      'Diversificação em galpões logísticos AAA, shoppings e lajes corporativas premium',
+      'Diferença entre FII de Tijolo (imóveis reais) e FII de Papel (títulos de dívida imobiliária - CRIs)'
     ],
     keyTakeaway: 'FIIs geram renda passiva previsível enquanto você mantém liquidez que um imóvel físico jamais ofereceria.'
   },
   {
-    id: 'vid-4',
-    title: 'Ações de Dividendos vs Ações de Crescimento',
-    category: 'Ações',
-    duration: '3:45 min',
-    level: 'Intermediário',
+    id: 'vid-2',
+    title: 'Por que a Poupança faz você PERDER dinheiro?',
+    category: 'Fundamentos',
+    duration: '3:15 min',
+    level: 'Iniciante',
     type: 'video',
     videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-    summary: 'Entenda os dois pilares da bolsa de valores: empresas maduras pagadoras de dividendos (Baldes) vs empresas de expansão.',
+    summary: 'A ilusão do rendimento fixo. Descubra como a inflação corrói o poder de compra de quem deixa dinheiro parado na poupança.',
     contentPoints: [
-      'Setores perenes (Bancos, Energia, Saneamento, Seguros e Telecom)',
-      'Como reinvestir os dividendos acelera os juros compostos exponencialmente',
-      'Garantia de margem de segurança ao comprar abaixo do preço teto'
+      'Regra dos 70% do CDI na poupança quando a Selic está acima de 8.5% ao ano',
+      'Efeito silencioso do IPCA na perda de poder de compra real',
+      'Alternativas com garantia máxima do Tesouro Nacional rendendo 100% da Selic'
     ],
-    keyTakeaway: 'Investir em ações de dividendos é se tornar sócio das empresas mais lucravas do país.'
+    keyTakeaway: 'Deixar dinheiro na poupança não é segurança: é aceitar perder poder de compra todo mês.'
   },
 
-  // Flashcards Explicativos Rápido
+  // ── Flashcards & Guias Estratégicos ──
   {
-    id: 'card-1',
-    title: 'O que é a Taxa Selic e como ela afeta seu bolso?',
+    id: 'card-pgbl',
+    title: 'Eficiência Tributária: A Alavancagem do PGBL 12%',
+    category: 'Planejamento',
+    duration: '2 min leitura',
+    level: 'Avançado',
+    type: 'card',
+    summary: 'Como abater legalmente até 12% da sua renda bruta tributável na declaração completa do IRPF anual.',
+    contentPoints: [
+      'Indicado para quem faz a declaração de Imposto de Renda no Modelo Completo',
+      'Dedução de até 12% da renda anual bruta, reduzindo o imposto a pagar ou aumentando a restituição',
+      'Opção pela tabela Regressiva: após 10 anos, a alíquota cai para apenas 10% (menor taxa do Brasil)'
+    ],
+    keyTakeaway: 'O PGBL transforma imposto que iria para o governo em patrimônio gerando juros compostos para o seu futuro.'
+  },
+  {
+    id: 'card-selic',
+    title: 'O que é a Taxa Selic e como ela dita as oportunidades?',
     category: 'Fundamentos',
     duration: '1 min leitura',
     level: 'Iniciante',
     type: 'card',
-    summary: 'A Selic é a taxa básica de juros da economia brasileira, definida pelo Banco Central (COPOM). Ela guia todas as taxas de juros no país.',
+    summary: 'A taxa básica de juros da economia brasileira definida pelo COPOM e como utilizá-la a favor do seu patrimônio.',
     contentPoints: [
-      'Selic Alta: Favorece investimentos em Renda Fixa (CDI, Tesouro Selic) e encarece empréstimos',
-      'Selic Baixa: Estimula o consumo e força o investidor a buscar Renda Variável (FIIs e Ações)',
-      'CDI roda sempre bem próximo da taxa Selic (ex: Selic 11.25% -> CDI ~11.15%)'
+      'Selic Alta: Excelente momento para travar taxas de renda fixa e títulos atrelados ao IPCA+',
+      'Selic em Ciclo de Queda: Momento ideal para valorização patrimonial em ações e Fundos Imobiliários',
+      'O CDI acompanha a Selic menos 0,10% ao ano'
     ],
-    keyTakeaway: 'Aproveite momentos de Selic alta para travar boas taxas de renda fixa e acumular liquidez!'
+    keyTakeaway: 'Investidores inteligentes ajustam o peso da carteira de acordo com o ciclo dos juros, sem tentar adivinhar topos e fundos.'
   },
   {
-    id: 'card-2',
-    title: 'O que significa P/L e P/VP nas ações?',
+    id: 'card-multiplos',
+    title: 'Decodificando P/L e P/VP no Valuation de Ações e FIIs',
     category: 'Ações',
     duration: '1.5 min leitura',
     level: 'Intermediário',
     type: 'card',
-    summary: 'Múltiplos de Valuation essenciais para não pagar caro em uma empresa ou fundo imobiliário.',
+    summary: 'Múltiplos essenciais de análise fundamentalista para nunca comprar ativos sobrevalorizados.',
     contentPoints: [
-      'P/L (Preço sobre Lucro): Quantos anos levaria para o investimento se pagar apenas pelos lucros da empresa',
-      'P/VP (Preço sobre Valor Patrimonial): Mede se o ativo está sendo negociado acima (>1.0) ou abaixo (<1.0) do seu patrimônio real',
-      'Em FIIs de tijolo, comprar com P/VP < 1.0 significa comprar imóveis com desconto!'
+      'P/L (Preço / Lucro): Quantos anos de lucros atuais pagam o preço da cotação na bolsa',
+      'P/VP (Preço / Valor Patrimonial): Mede se o ativo negocia acima (>1.0) ou com desconto (<1.0) sobre o patrimônio físico real',
+      'Em FIIs de tijolo, comprar abaixo de P/VP 1.0 significa adquirir imóveis de alto padrão com desconto de mercado'
     ],
-    keyTakeaway: 'Nunca compre uma ação apenas porque "subiu". Analise se o preço cobrado faz sentido comparado ao lucro.'
+    keyTakeaway: 'Preço importa: comprar excelentes empresas a preços abusivos destrói a rentabilidade no longo prazo.'
   },
   {
-    id: 'card-3',
-    title: 'Por que ter exposição Internacional (Dólar)?',
+    id: 'card-dolar',
+    title: 'Por que ter Exposição Internacional em Dólar?',
     category: 'Internacional',
     duration: '2 min leitura',
     level: 'Intermediário',
     type: 'card',
-    summary: 'O Brasil representa menos de 2% do mercado de capitais global. Diversificar em dólar protege seu poder de compra contra crises locais.',
+    summary: 'O Brasil representa menos de 2% do mercado de capitais do mundo. Descubra a importância da blindagem cambial.',
     contentPoints: [
-      'Acesso às maiores inovações tecnológicas do planeta (Apple, Microsoft, Nvidia, Google)',
-      'Proteção cambial automática: o dólar tende a valorizar em momentos de incerteza global',
-      'Investimento simplificado através de ETFs negociados na B3 (ex: IVVB11, WRLD11)'
+      'Acesso às maiores líderes de tecnologia do planeta (S&P 500, Nasdaq)',
+      'Proteção contra desvalorização cambial do Real e volatilidade política doméstica',
+      'Acesso descomplicado através de ETFs na B3 (ex: IVVB11, WRLD11) ou contas globais'
     ],
-    keyTakeaway: 'Seus custos indiretos (tecnologia, viagens, combustível) são em dólar. Seu patrimônio também deve ser.'
+    keyTakeaway: 'Seus consumos indiretos (combustível, eletrônicos, viagens) são dolarizados. Seu patrimônio também deve ser.'
   },
   {
-    id: 'card-4',
-    title: 'Entendendo a Marcação a Mercado no Tesouro Direto',
+    id: 'card-marcacao',
+    title: 'Marcação a Mercado no Tesouro Direto: Risco ou Oportunidade?',
     category: 'Renda Fixa',
     duration: '2 min leitura',
     level: 'Avançado',
     type: 'card',
-    summary: 'Descubra por que o saldo do seu título de renda fixa às vezes flutua diariamente antes do vencimento.',
+    summary: 'Descubra por que o saldo de títulos IPCA+ e Prefixados oscila antes do vencimento.',
     contentPoints: [
-      'Se você carregar o título até o vencimento, receberá EXATAMENTE a taxa contratada no dia da compra',
-      'Se resgatar antes do prazo, o título é precificado pelo valor de mercado atual',
-      'Queda nas taxas futuras valoriza o título prefixado/IPCA+ antecipadamente (ganho de capital)'
+      'No vencimento, a taxa acordada é 100% garantida pelo Tesouro Nacional',
+      'Resgates antecipados seguem o preço justo de mercado daquele dia',
+      'Quando as taxas de juros futuras caem, títulos longos valorizam bruscamente (lucro de capital antecipado)'
     ],
-    keyTakeaway: 'Marcação a mercado não é prejuízo real se você mantiver a estratégia até o vencimento estipulado.'
+    keyTakeaway: 'A marcação a mercado permite lucros de renda variável dentro da segurança máxima da renda fixa pública.'
   }
 ];
 
 export const AcademyDashboard: React.FC = () => {
-  const navigate = useNavigate();
-  const { role } = useAuth();
+  const { role, hasPortfolioAccess } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedItem, setSelectedItem] = useState<EducationItem | null>(null);
-  const [showPreview, _setShowPreview] = useState<boolean>(false);
   
-  // Progress tracking in LocalStorage
+  // Progress tracking in LocalStorage com fallback seguro
   const [completedIds, setCompletedIds] = useState<string[]>(() => {
-    const saved = localStorage.getItem('afic_academy_completed');
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem('afic_academy_completed');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
   });
 
   useEffect(() => {
-    localStorage.setItem('afic_academy_completed', JSON.stringify(completedIds));
+    try {
+      localStorage.setItem('afic_academy_completed', JSON.stringify(completedIds));
+    } catch (e) {
+      console.warn('LocalStorage error:', e);
+    }
   }, [completedIds]);
 
   const handleToggleComplete = (id: string) => {
     setCompletedIds(prev => {
       const isAlready = prev.includes(id);
       const updated = isAlready ? prev.filter(item => item !== id) : [...prev, id];
-      toast.success(isAlready ? 'Removido dos concluídos' : '🎉 Parabéns! Aula marcada como concluída!');
+      toast.success(isAlready ? 'Conteúdo desmarcado' : '🎉 Parabéns! Módulo concluído com sucesso!');
       return updated;
     });
   };
 
-  const categories = ['Todos', 'Fundamentos', 'Baldes', 'Renda Fixa', 'FIIs', 'Ações', 'Internacional'];
+  const categories = ['Todos', 'Fundamentos', 'Baldes', 'Planejamento', 'Renda Fixa', 'FIIs', 'Ações', 'Internacional'];
+
+  if (role === 'client' && !hasPortfolioAccess) {
+    return <PremiumPaywall feature="academy" />;
+  }
 
   const filteredItems = ACADEMY_ITEMS.filter(item => {
     const matchesCategory = selectedCategory === 'Todos' || item.category === selectedCategory;
@@ -179,173 +234,72 @@ export const AcademyDashboard: React.FC = () => {
 
   const progressPercent = Math.round((completedIds.length / ACADEMY_ITEMS.length) * 100);
 
-  // If user is client and not viewing preview, show Under Construction Screen
-  if (role === 'client' && !showPreview) {
-    return (
-      <div style={{ maxWidth: '800px', margin: '3rem auto 6rem', padding: '0 1.5rem' }}>
-        <Card className="anim-fade-up" style={{ 
-          padding: '3.5rem 2rem', 
-          textAlign: 'center', 
-          background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.9))',
-          border: '1px solid rgba(139, 92, 246, 0.3)',
-          borderRadius: 'var(--r-lg)',
-          boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4)',
-          position: 'relative',
-          overflow: 'hidden'
-        }}>
-          {/* Background Glow */}
-          <div style={{ 
-            position: 'absolute', 
-            top: '-50px', 
-            left: '50%', 
-            transform: 'translateX(-50%)', 
-            width: '200px', 
-            height: '200px', 
-            background: 'radial-gradient(circle, rgba(139, 92, 246, 0.3) 0%, rgba(0, 0, 0, 0) 70%)', 
-            pointerEvents: 'none' 
-          }} />
-
-          {/* Icon Badge */}
-          <div style={{ 
-            width: '80px', 
-            height: '80px', 
-            margin: '0 auto 1.5rem', 
-            borderRadius: '50%', 
-            background: 'rgba(139, 92, 246, 0.15)', 
-            border: '2px solid rgba(139, 92, 246, 0.4)',
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center',
-            color: '#8B5CF6',
-            boxShadow: '0 0 30px rgba(139, 92, 246, 0.3)'
-          }}>
-            <Lock size={38} />
-          </div>
-
-          <span className="afic-badge afic-badge--warning" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '1rem', textTransform: 'uppercase', letterSpacing: '1px' }}>
-            <Wrench size={14} /> EM CONSTRUÇÃO
-          </span>
-
-          <h1 style={{ fontSize: '2.25rem', fontWeight: 900, color: 'var(--text-primary)', marginBottom: '1rem', lineHeight: 1.2 }}>
-            Academia <span className="gradient-text">AFIC</span> 🔒
-          </h1>
-
-          <p style={{ color: 'var(--text-secondary)', fontSize: '1.05rem', lineHeight: 1.6, maxWidth: '600px', margin: '0 auto 2rem' }}>
-            Estamos preparando uma experiência completa de educação financeira para você. Em breve, você terá acesso a aulas exclusivas em vídeo, trilhas de conhecimento e pílulas práticas para investir com total clareza.
-          </p>
-
-          {/* Upcoming features preview list */}
-          <div style={{ 
-            background: 'var(--bg-input)', 
-            padding: '1.5rem', 
-            borderRadius: 'var(--r-md)', 
-            border: '1px solid var(--border-color)',
-            maxWidth: '520px', 
-            margin: '0 auto 2.5rem',
-            textAlign: 'left'
-          }}>
-            <h4 style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '1rem', textTransform: 'uppercase', letterSpacing: '0.5px', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <Sparkles size={16} color="var(--brand-primary)" /> O que vem por aí:
-            </h4>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.875rem', color: 'var(--text-secondary)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Play size={16} color="#8B5CF6" /> Aulas Curtas em Vídeo
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <BookOpen size={16} color="#06B6D4" /> Flashcards Explicativos
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Shield size={16} color="var(--success)" /> Guia Prático dos Baldes
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Award size={16} color="var(--warning)" /> Gamificação & Níveis
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-            <Button variant="primary" onClick={() => navigate('/client')}>
-              <ArrowLeft size={18} /> Voltar ao Meu Painel
-            </Button>
-            
-            {/* Direct preview toggle */}
-            {/* <Button variant="outline" onClick={() => _setShowPreview(true)}>
-              Visualizar Demonstração
-            </Button> */}
-          </div>
-        </Card>
-      </div>
-    );
-  }
-
   return (
-    <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '2rem 1.5rem 6rem' }}>
+    <div className="container" style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1.5rem 6rem' }}>
       
-      {/* Header Banner */}
-      <div style={{ 
-        background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.15), rgba(139, 92, 246, 0.2))', 
-        borderRadius: 'var(--r-lg)', 
-        padding: '2rem', 
-        border: '1px solid rgba(6, 182, 212, 0.3)',
-        marginBottom: '2rem',
-        position: 'relative',
-        overflow: 'hidden'
-      }}>
+      {/* ── Header Executivo Bento ── */}
+      <BentoCard colSpan={12} variant="brand" className="anim-fade-up" style={{ marginBottom: '2rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.5rem' }}>
-          <div style={{ maxWidth: '600px' }}>
-            <span className="afic-badge afic-badge--info" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.75rem' }}>
-              <GraduationCap size={16} /> ACADEMIA AFIC DE EDUCAÇÃO FINANCIAL
+          <div style={{ maxWidth: '640px' }}>
+            <span className="afic-badge afic-badge--brand" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.75rem' }}>
+              <GraduationCap size={16} /> ACADEMIA PATRIMONIAL AFIC
             </span>
-            <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem', lineHeight: 1.2 }}>
-              Aprenda o <span className="gradient-text">Porquê</span> de Cada Investimento
+            <h1 style={{ fontSize: 'clamp(1.75rem, 3.5vw, 2.5rem)', fontWeight: 900, color: 'var(--text-primary)', margin: '0 0 0.5rem', lineHeight: 1.2 }}>
+              Domine a Estratégia do Seu <span className="gradient-text">Dinheiro</span>
             </h1>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.5 }}>
-              Aulas diretas ao ponto e pílulas explicativas para você dominar sua estratégia financeira e investir com total clareza e segurança.
+            <p style={{ color: 'var(--text-secondary)', fontSize: '0.975rem', lineHeight: 1.6, margin: 0 }}>
+              Pílulas executivas, fundamentos de wealth management e a metodologia comprovada dos 5 Baldes e estratégia BESST para decisões seguras.
             </p>
           </div>
 
           {/* User Progress Widget */}
           <div style={{ 
-            background: 'var(--bg-card)', 
-            padding: '1.25rem 1.5rem', 
-            borderRadius: 'var(--r-md)', 
+            background: 'var(--bg-card-solid)', 
+            padding: '1.35rem 1.65rem', 
+            borderRadius: 'var(--r-lg)', 
             border: '1px solid var(--border-color)',
-            minWidth: '240px',
-            boxShadow: 'var(--shadow-sm)'
+            minWidth: '260px',
+            boxShadow: 'var(--shadow-md)'
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-              <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                <Award size={18} color="var(--brand-primary)" /> Mente Investidora
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
+              <span style={{ fontSize: '0.85rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <Award size={18} color="var(--brand-primary)" /> Progresso na Trilha
               </span>
-              <strong style={{ fontSize: '1rem', color: 'var(--brand-primary)' }}>{progressPercent}%</strong>
+              <strong style={{ fontSize: '1.15rem', color: 'var(--brand-primary)' }}>{progressPercent}%</strong>
             </div>
-            <div style={{ width: '100%', height: '8px', background: 'var(--bg-input)', borderRadius: '4px', overflow: 'hidden', marginBottom: '0.5rem' }}>
-              <div style={{ width: `${progressPercent}%`, height: '100%', background: 'linear-gradient(90deg, var(--brand-primary), #8B5CF6)', transition: 'width 0.4s ease' }} />
+            <div className="afic-progress" style={{ height: '8px', marginBottom: '0.65rem' }}>
+              <div 
+                className="afic-progress__bar" 
+                style={{ width: `${progressPercent}%`, background: 'var(--grad-brand)' }} 
+                role="progressbar"
+                aria-valuenow={progressPercent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              />
             </div>
             <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0 }}>
-              {completedIds.length} de {ACADEMY_ITEMS.length} conteúdos concluídos
+              {completedIds.length} de {ACADEMY_ITEMS.length} módulos concluídos
             </p>
           </div>
         </div>
-      </div>
+      </BentoCard>
 
-      {/* Filter & Search Bar */}
+      {/* ── Filtros por Categoria & Barra de Busca ── */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
-        {/* Categories */}
-        <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingBottom: '0.25rem', maxWidth: '100%' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingBottom: '0.35rem', maxWidth: '100%' }}>
           {categories.map(cat => (
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`afic-tab-btn ${selectedCategory === cat ? 'afic-tab-btn--active' : ''}`}
+              className="afic-btn"
               style={{
-                padding: '0.5rem 1rem',
+                padding: '0.45rem 1rem',
                 fontSize: '0.85rem',
-                borderRadius: 'var(--r-md)',
-                border: '1px solid var(--border-color)',
+                borderRadius: 'var(--r-full)',
                 background: selectedCategory === cat ? 'var(--brand-primary)' : 'var(--bg-card)',
-                color: selectedCategory === cat ? '#fff' : 'var(--text-secondary)',
-                fontWeight: selectedCategory === cat ? 600 : 400,
+                color: selectedCategory === cat ? '#0A0A0C' : 'var(--text-secondary)',
+                border: selectedCategory === cat ? '1px solid var(--brand-primary)' : '1px solid var(--border-color)',
+                fontWeight: selectedCategory === cat ? 700 : 500,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap'
               }}
@@ -355,154 +309,168 @@ export const AcademyDashboard: React.FC = () => {
           ))}
         </div>
 
-        {/* Search */}
-        <div style={{ position: 'relative', minWidth: '220px' }}>
-          <Search size={18} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+        {/* Busca rápida */}
+        <div style={{ position: 'relative', minWidth: '240px', flexGrow: 1, maxWidth: '360px' }}>
+          <Search size={18} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
           <input
             type="text"
             placeholder="Buscar aula ou conceito..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="afic-input"
+            className="money-input-field"
             style={{ paddingLeft: '2.5rem', fontSize: '0.875rem' }}
+            aria-label="Buscar na Academia"
           />
         </div>
       </div>
 
-      {/* Video Pills Section (Shorts/Reels style) */}
+      {/* ── Sessão de Aulas em Vídeo Rápidas ── */}
       {(selectedCategory === 'Todos' || filteredItems.some(i => i.type === 'video')) && (
-        <div style={{ marginBottom: '3rem' }}>
+        <section style={{ marginBottom: '3.5rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Play size={20} color="var(--brand-primary)" fill="var(--brand-primary)" /> Aulas em Vídeo Rápidas
-            </h3>
+            <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.6rem', margin: 0 }}>
+              <Play size={20} color="var(--brand-primary)" fill="var(--brand-primary)" /> Aulas Executivas em Vídeo
+            </h2>
             <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Assista em menos de 5 min</span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '1.25rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.5rem' }}>
             {filteredItems.filter(i => i.type === 'video').map(item => {
               const isDone = completedIds.includes(item.id);
               return (
-                <Card 
+                <div 
                   key={item.id}
                   onClick={() => setSelectedItem(item)}
+                  className="afic-card afic-card--interactive anim-fade-up"
                   style={{ 
                     cursor: 'pointer', 
-                    transition: 'all 0.2s ease',
-                    position: 'relative',
-                    overflow: 'hidden',
-                    border: isDone ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--border-color)'
+                    padding: 0,
+                    borderColor: isDone ? 'var(--success)' : undefined
                   }}
-                  className="anim-fade-up"
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={e => e.key === 'Enter' && setSelectedItem(item)}
+                  aria-label={`Abrir aula: ${item.title}`}
                 >
                   <div style={{ 
-                    height: '140px', 
-                    background: 'linear-gradient(135deg, #1e293b, #0f172a)',
+                    height: '150px', 
+                    background: 'linear-gradient(135deg, #111217, #1E293B)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    position: 'relative'
+                    position: 'relative',
+                    borderBottom: '1px solid var(--border-color)'
                   }}>
                     <div style={{ 
                       width: '48px', 
                       height: '48px', 
                       borderRadius: '50%', 
-                      background: 'rgba(6, 182, 212, 0.9)', 
+                      background: 'var(--grad-brand)', 
+                      color: '#0A0A0C',
                       display: 'flex', 
                       alignItems: 'center', 
                       justifyContent: 'center',
-                      boxShadow: '0 4px 12px rgba(6, 182, 212, 0.4)'
+                      boxShadow: '0 4px 16px var(--brand-glow)'
                     }}>
-                      <Play size={22} color="#fff" fill="#fff" style={{ marginLeft: '3px' }} />
+                      <Play size={22} fill="#0A0A0C" style={{ marginLeft: '3px' }} />
                     </div>
+
                     {isDone && (
                       <div style={{ position: 'absolute', top: '0.75rem', right: '0.75rem', background: 'var(--success)', color: '#fff', borderRadius: '50%', padding: '0.2rem' }}>
                         <CheckCircle2 size={18} />
                       </div>
                     )}
-                    <span style={{ position: 'absolute', bottom: '0.5rem', right: '0.5rem', background: 'rgba(0,0,0,0.7)', color: '#fff', fontSize: '0.75rem', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>
-                      {item.duration}
+
+                    <span style={{ position: 'absolute', bottom: '0.5rem', right: '0.5rem', background: 'rgba(10, 10, 12, 0.85)', color: 'var(--text-primary)', fontSize: '0.75rem', padding: '0.2rem 0.55rem', borderRadius: 'var(--r-sm)', fontWeight: 600 }}>
+                      <Clock size={11} style={{ display: 'inline', marginRight: '3px' }} /> {item.duration}
                     </span>
                   </div>
 
-                  <div style={{ padding: '1rem' }}>
-                    <span className="afic-badge afic-badge--info" style={{ fontSize: '0.65rem', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
-                      {item.category}
-                    </span>
-                    <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.3, marginBottom: '0.5rem' }}>
+                  <div style={{ padding: '1.25rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                      <span className="afic-badge afic-badge--brand" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>
+                        {item.category}
+                      </span>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{item.level}</span>
+                    </div>
+
+                    <h3 style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.35, margin: '0 0 0.5rem' }}>
                       {item.title}
-                    </h4>
-                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', margin: 0 }}>
+                    </h3>
+                    <p style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', margin: 0, lineHeight: 1.5 }}>
                       {item.summary}
                     </p>
                   </div>
-                </Card>
+                </div>
               );
             })}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Explanatory Concept Cards */}
-      <div>
+      {/* ── Sessão de Flashcards & Conceitos Práticos ── */}
+      <section>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
-          <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <BookOpen size={20} color="var(--brand-primary)" /> Flashcards Explicativos & Guias Práticos
-          </h3>
-          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Leitura em 1 minuto</span>
+          <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.6rem', margin: 0 }}>
+            <BookOpen size={20} color="var(--brand-primary)" /> Flashcards & Guias Estratégicos
+          </h2>
+          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Leitura objetiva em 1-2 min</span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.25rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.5rem' }}>
           {filteredItems.filter(i => i.type === 'card').map(item => {
             const isDone = completedIds.includes(item.id);
             return (
-              <Card 
+              <div 
                 key={item.id}
                 onClick={() => setSelectedItem(item)}
+                className="afic-card afic-card--interactive anim-fade-up"
                 style={{ 
                   cursor: 'pointer', 
-                  padding: '1.25rem',
-                  transition: 'all 0.2s ease',
-                  border: isDone ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--border-color)',
+                  padding: '1.5rem',
                   display: 'flex',
                   flexDirection: 'column',
-                  justifyContent: 'space-between'
+                  justifyContent: 'space-between',
+                  borderColor: isDone ? 'var(--success)' : undefined
                 }}
-                className="anim-fade-up"
+                role="button"
+                tabIndex={0}
+                onKeyDown={e => e.key === 'Enter' && setSelectedItem(item)}
+                aria-label={`Abrir guia: ${item.title}`}
               >
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
                     <span className="afic-badge afic-badge--warning" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>
                       {item.category}
                     </span>
                     {isDone ? (
-                      <span style={{ color: 'var(--success)', fontSize: '0.75rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                        <CheckCircle2 size={14} /> Lido
+                      <span style={{ color: 'var(--success)', fontSize: '0.78rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                        <CheckCircle2 size={15} /> Concluído
                       </span>
                     ) : (
-                      <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{item.duration}</span>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>{item.duration}</span>
                     )}
                   </div>
 
-                  <h4 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.3, marginBottom: '0.5rem' }}>
+                  <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.35, margin: '0 0 0.5rem' }}>
                     {item.title}
-                  </h4>
+                  </h3>
 
-                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '1rem' }}>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.55, margin: '0 0 1.25rem' }}>
                     {item.summary}
                   </p>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--brand-primary)', fontWeight: 600, fontSize: '0.85rem', marginTop: 'auto' }}>
-                  <span>Abrir guia completo</span> <ArrowRight size={14} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: 'var(--brand-primary)', fontWeight: 700, fontSize: '0.85rem', marginTop: 'auto' }}>
+                  <span>Acessar pílula completa</span> <ArrowRight size={15} />
                 </div>
-              </Card>
+              </div>
             );
           })}
         </div>
-      </div>
+      </section>
 
-      {/* Modal Popup */}
+      {/* ── Modal de Visualização Interativa ── */}
       <EducationCardModal
         item={selectedItem}
         onClose={() => setSelectedItem(null)}

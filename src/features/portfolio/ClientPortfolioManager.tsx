@@ -9,6 +9,7 @@ import { fetchAssetQuote, fetchMultipleQuotes } from '../../lib/brapi';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import toast from 'react-hot-toast';
+import { useConfirm } from '../../components/ui/ConfirmDialog';
 import { PortfolioInvestmentSimulatorModal } from './PortfolioInvestmentSimulatorModal';
 import { OpenFinanceModal } from '../client-dashboard/components/OpenFinanceModal';
 
@@ -42,6 +43,7 @@ export const ClientPortfolioManager: React.FC<ClientPortfolioManagerProps> = ({
   readOnly = false,
   onAssetsLoaded
 }) => {
+  const confirmAction = useConfirm();
   const [assets, setAssets] = useState<ClientAsset[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -189,7 +191,12 @@ export const ClientPortfolioManager: React.FC<ClientPortfolioManagerProps> = ({
   };
 
   const handleDeleteAsset = async (id: string) => {
-    if (!window.confirm('Deseja realmente remover este ativo da sua carteira?')) return;
+    const ok = await confirmAction({
+      title: 'Remover ativo',
+      message: 'Deseja realmente remover este ativo da sua carteira?',
+      confirmLabel: 'Remover',
+    });
+    if (!ok) return;
     try {
       const { error } = await supabase.from('client_assets').delete().eq('id', id);
       if (error) throw error;

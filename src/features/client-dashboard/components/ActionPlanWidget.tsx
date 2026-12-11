@@ -57,9 +57,14 @@ export const ActionPlanWidget: React.FC<ActionPlanWidgetProps> = ({ actions, onA
       {/* Lista de Ações */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', flex: 1 }}>
         {totalCount === 0 ? (
-          <div style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--text-secondary)', background: 'var(--bg-input)', borderRadius: 'var(--r-md)' }}>
-            <AlertCircle size={32} style={{ margin: '0 auto 0.5rem', opacity: 0.5 }} />
-            <p>Seu perfil está sob análise. Em breve, seu consultor montará seu plano de ação aqui.</p>
+          <div style={{ padding: '2rem 1.25rem', textAlign: 'center', color: 'var(--text-secondary)', background: 'var(--bg-input)', borderRadius: 'var(--r-md)', border: '1px dashed var(--border-color)' }}>
+            <AlertCircle size={30} color="var(--brand-primary)" style={{ margin: '0 auto 0.65rem', opacity: 0.85 }} />
+            <h5 style={{ fontSize: '0.98rem', fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 0.4rem' }}>
+              Diagnóstico recebido pelo seu consultor
+            </h5>
+            <p style={{ fontSize: '0.875rem', margin: 0, lineHeight: 1.55 }}>
+              Seu especialista AFIC está analisando suas respostas para montar seu plano de ação personalizado. Assim que as tarefas forem liberadas, elas aparecerão aqui para você acompanhar passo a passo.
+            </p>
           </div>
         ) : (
           actions.map((action) => {

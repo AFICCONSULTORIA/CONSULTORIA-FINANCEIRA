@@ -7,6 +7,7 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
+import { getSupportWhatsAppUrl } from '../../config/support';
 import toast from 'react-hot-toast';
 
 const CANCELLATION_REASONS = [
@@ -103,7 +104,7 @@ export const ClientSettings: React.FC = () => {
         <div>
           <h1 style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--text-primary)' }}>Configurações da Conta</h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-            Gerencie seu plano, assinatura das carteiras recomendadas e dados de acesso.
+            Gerencie seu plano AFIC Premium e dados de acesso.
           </p>
         </div>
       </div>
@@ -125,7 +126,7 @@ export const ClientSettings: React.FC = () => {
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', flexWrap: 'wrap' }}>
                   <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                    Carteiras Recomendadas AFIC
+                    AFIC Premium
                   </h2>
                   {isActuallyActive && (
                     <span style={{ 
@@ -332,9 +333,9 @@ export const ClientSettings: React.FC = () => {
                   </span>
                 </div>
                 <a 
-                  href="https://wa.me/5511999999999" 
+                  href={getSupportWhatsAppUrl()} 
                   target="_blank" 
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   style={{ fontSize: '0.85rem', color: 'var(--brand-primary)', fontWeight: 700, textDecoration: 'none' }}
                 >
                   Falar com o Suporte AFIC →
@@ -346,79 +347,69 @@ export const ClientSettings: React.FC = () => {
 
       </div>
 
-      {/* Modal de Cancelamento de Assinatura */}
+      {/* Modal de Cancelamento de Assinatura — Direto e sem burocracia */}
       {isCancelModalOpen && (
-        <div className="tx-modal-overlay">
-          <div className="tx-modal anim-fade-up" style={{ maxWidth: '520px', padding: '2rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div style={{ background: 'rgba(239, 68, 68, 0.15)', padding: '0.625rem', borderRadius: '50%', color: 'var(--danger)' }}>
-                  <AlertTriangle size={24} />
-                </div>
-                <div>
-                  <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                    Cancelar Assinatura?
-                  </h2>
-                  <span style={{ fontSize: '0.825rem', color: 'var(--text-secondary)' }}>
-                    Carteiras Recomendadas AFIC
-                  </span>
-                </div>
-              </div>
-              <button 
-                onClick={() => !isCancelling && setIsCancelModalOpen(false)} 
-                disabled={isCancelling}
-                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}
-              >
-                <X size={20} />
-              </button>
-            </div>
+        <div
+          className="confirm-overlay"
+          onClick={() => !isCancelling && setIsCancelModalOpen(false)}
+          role="presentation"
+        >
+          <div
+            className="confirm-dialog anim-fade-up"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cancel-sub-title"
+            style={{ maxWidth: '480px', padding: '1.75rem' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="confirm-dialog__close"
+              onClick={() => !isCancelling && setIsCancelModalOpen(false)}
+              disabled={isCancelling}
+              aria-label="Fechar"
+            >
+              <X size={18} />
+            </button>
 
-            {/* Aviso de impacto */}
-            <div style={{ 
-              background: 'rgba(239, 68, 68, 0.08)', 
-              border: '1px solid rgba(239, 68, 68, 0.25)', 
-              borderRadius: 'var(--r-md)', 
-              padding: '1rem',
-              marginBottom: '1.25rem'
-            }}>
-              <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--danger)', marginBottom: '0.35rem' }}>
-                O que acontece ao cancelar:
-              </h4>
-              <ul style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', margin: 0, paddingLeft: '1.25rem', lineHeight: 1.5 }}>
-                <li>Seu acesso às teses de investimento e preços-teto será suspenso.</li>
-                <li>Você não receberá as orientações mensais de rebalanceamento dos baldes.</li>
-                <li>Você pode reativar sua assinatura quando desejar.</li>
-              </ul>
+            <div style={{ marginBottom: '1.25rem', paddingRight: '1.5rem' }}>
+              <h2 id="cancel-sub-title" style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 0.3rem' }}>
+                Cancelar AFIC Premium
+              </h2>
+              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                O cancelamento é imediato e sem burocracia. Você pode reativar quando quiser.
+              </p>
             </div>
 
             {/* Motivo do Cancelamento */}
-            <div style={{ marginBottom: '1.5rem' }}>
-              <label className="afic-label" style={{ marginBottom: '0.5rem', display: 'block' }}>
-                Por favor, conte-nos o motivo do cancelamento:
+            <div style={{ marginBottom: '1.4rem' }}>
+              <label className="afic-label" style={{ marginBottom: '0.55rem', display: 'block' }}>
+                Qual o motivo do cancelamento?
               </label>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                 {CANCELLATION_REASONS.map(reason => (
-                  <label 
+                  <label
                     key={reason}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
                       gap: '0.625rem',
-                      padding: '0.625rem 0.875rem',
-                      borderRadius: 'var(--r-sm)',
+                      padding: '0.6rem 0.85rem',
+                      borderRadius: 'var(--r-md)',
                       background: selectedReason === reason ? 'rgba(234, 179, 8, 0.1)' : 'var(--bg-input)',
                       border: selectedReason === reason ? '1px solid var(--brand-primary)' : '1px solid var(--border-color)',
                       cursor: 'pointer',
                       fontSize: '0.85rem',
-                      color: selectedReason === reason ? 'var(--brand-primary)' : 'var(--text-secondary)',
+                      color: selectedReason === reason ? 'var(--text-primary)' : 'var(--text-secondary)',
+                      fontWeight: selectedReason === reason ? 700 : 500,
                       transition: 'all 0.15s'
                     }}
                   >
-                    <input 
-                      type="radio" 
-                      name="cancelReason" 
-                      value={reason} 
-                      checked={selectedReason === reason} 
+                    <input
+                      type="radio"
+                      name="cancelReason"
+                      value={reason}
+                      checked={selectedReason === reason}
                       onChange={() => setSelectedReason(reason)}
                       style={{ width: 'auto', margin: 0 }}
                     />
@@ -428,46 +419,45 @@ export const ClientSettings: React.FC = () => {
               </div>
 
               {selectedReason === 'Outro motivo' && (
-                <div style={{ marginTop: '0.75rem' }}>
+                <div style={{ marginTop: '0.7rem' }}>
                   <textarea
                     rows={2}
-                    placeholder="Nos ajude a melhorar: compartilhe seu feedback (opcional)..."
+                    placeholder="Conte rapidamente o motivo (opcional)..."
                     value={customReasonText}
                     onChange={e => setCustomReasonText(e.target.value)}
-                    className="afic-input"
                     style={{ width: '100%', fontSize: '0.85rem' }}
                   />
                 </div>
               )}
             </div>
 
-            {/* Botões do Modal */}
-            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-              <Button 
-                type="button" 
+            {/* Ações diretas */}
+            <div style={{ display: 'flex', gap: '0.65rem', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+              <Button
+                type="button"
+                variant="outline"
                 onClick={() => setIsCancelModalOpen(false)}
                 disabled={isCancelling}
-                style={{ flex: 1 }}
               >
-                Continuar com Minha Assinatura
+                Voltar
               </Button>
-              <Button 
-                type="button" 
-                variant="outline"
+              <Button
+                type="button"
                 onClick={handleConfirmCancellation}
                 disabled={isCancelling}
-                style={{ 
-                  borderColor: 'rgba(239, 68, 68, 0.4)', 
-                  color: 'var(--danger)',
-                  display: 'flex',
+                style={{
+                  background: 'var(--danger)',
+                  borderColor: 'var(--danger)',
+                  color: '#ffffff',
+                  display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '0.5rem'
+                  gap: '0.45rem'
                 }}
               >
                 {isCancelling ? (
                   <>
-                    <Loader2 size={16} className="anim-spin" />
-                    Processando...
+                    <Loader2 size={15} className="anim-spin" />
+                    Cancelando...
                   </>
                 ) : (
                   'Confirmar Cancelamento'

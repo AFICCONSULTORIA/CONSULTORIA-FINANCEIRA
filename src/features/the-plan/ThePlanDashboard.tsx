@@ -5,10 +5,17 @@ import {
 import { PropertyPlanTab } from './components/PropertyPlanTab';
 import { VehiclePlanTab } from './components/VehiclePlanTab';
 import { SmartRecommenderQuiz } from './components/SmartRecommenderQuiz';
+import { useAuth } from '../../context/AuthContext';
+import { PremiumPaywall } from '../../components/ui/PremiumPaywall';
 import './ThePlan.css';
 
 export const ThePlanDashboard: React.FC = () => {
+  const { role, hasPortfolioAccess } = useAuth();
   const [activeTab, setActiveTab] = useState<'property' | 'vehicle' | 'recommender'>('property');
+
+  if (role === 'client' && !hasPortfolioAccess) {
+    return <PremiumPaywall feature="the-plan" />;
+  }
 
   return (
     <div className="the-plan anim-fade-up">

@@ -1,63 +1,54 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { 
-  Home, Briefcase, Receipt, GraduationCap, 
-  Users, PieChart, FileText, Settings, Menu 
-} from 'lucide-react';
+import { Menu } from 'lucide-react';
+import { getBottomNavItems, type PortalArea } from '../../config/navigation';
 import { MobileDrawer } from './MobileDrawer';
 import './BottomNav.css';
-
-const CLIENT_NAV_ITEMS = [
-  { to: '/client', label: 'Início', icon: Home, exact: true },
-  { to: '/client/portfolio', label: 'Carteira', icon: Briefcase },
-  { to: '/client/expenses', label: 'Lanç.', icon: Receipt },
-  { to: '/client/education', label: 'Aulas 🔒', icon: GraduationCap },
-];
-
-const CONSULTANT_NAV_ITEMS = [
-  { to: '/consultor', label: 'Clientes', icon: Users, exact: true },
-  { to: '/consultor/portfolio', label: 'Carteira', icon: PieChart },
-  { to: '/consultor/reports', label: 'Relatórios', icon: FileText },
-  { to: '/consultor/settings', label: 'Config', icon: Settings },
-];
 
 export const BottomNav: React.FC = () => {
   const location = useLocation();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
-  const isClientRoute = location.pathname.startsWith('/client');
-  const isConsultantRoute = location.pathname.startsWith('/consultor');
+  const area: PortalArea | null = location.pathname.startsWith('/admin')
+    ? 'admin'
+    : location.pathname.startsWith('/consultor')
+    ? 'consultant'
+    : location.pathname.startsWith('/client')
+    ? 'client'
+    : null;
 
-  if (!isClientRoute && !isConsultantRoute) return null;
+  if (!area) return null;
 
-  const items = isConsultantRoute ? CONSULTANT_NAV_ITEMS : CLIENT_NAV_ITEMS;
+  const items = getBottomNavItems(area);
 
   return (
     <>
-      <nav className="bottom-nav">
+      <nav className="bottom-nav" aria-label="Navegação inferior">
         <div className="bottom-nav__inner">
           {items.map((item) => {
             const Icon = item.icon;
-            const isActive = item.exact ? location.pathname === item.to : location.pathname.startsWith(item.to);
+            const isActive = item.exact
+              ? location.pathname === item.to
+              : location.pathname.startsWith(item.to);
             return (
               <Link
-                key={item.to}
+                key={item.id}
                 to={item.to}
                 className={`bottom-nav__item ${isActive ? 'bottom-nav__item--active' : ''}`}
               >
                 <span className="bottom-nav__icon-wrap">
                   <Icon size={20} />
                 </span>
-                <span className="bottom-nav__label">{item.label}</span>
+                <span className="bottom-nav__label">{item.shortLabel}</span>
               </Link>
             );
           })}
 
-          {/* Botão "Mais" que abre todas as abas no celular */}
           <button
             type="button"
             className="bottom-nav__item bottom-nav__item--more"
             onClick={() => setIsDrawerOpen(true)}
+            aria-label="Abrir menu completo"
           >
             <span className="bottom-nav__icon-wrap">
               <Menu size={20} />

@@ -16,131 +16,15 @@ import { ClientPortfolioManager, type ClientAsset } from './ClientPortfolioManag
 import { PortfolioAllocationComparison } from './PortfolioAllocationComparison';
 import { PortfolioPaywall } from './PortfolioPaywall';
 import { PortfolioInvestmentSimulatorModal } from './PortfolioInvestmentSimulatorModal';
+import {
+  AFIC_RECOMMENDED_PORTFOLIO,
+  RECOMMENDED_PROFILES,
+  type RecommendedAsset,
+  type PortfolioProfile,
+} from './aficPortfolioConfig';
 
-export interface RecommendedAsset {
-  id: string;
-  ticker: string;
-  name: string;
-  category: 'Ações' | 'FIIs' | 'Renda Fixa' | 'Internacional' | 'Cripto';
-  currentPrice: number;
-  maxPrice: number;
-  dy: number; // Dividend Yield %
-  plPvP: string; // P/L ou P/VP (ex: "5.8x P/L")
-  targetWeight: number; // Peso Alvo %
-  riskLevel: 'Baixo' | 'Médio' | 'Alto';
-  status: 'COMPRAR' | 'AGUARDAR' | 'MANTER';
-  thesis: string;
-  highlights?: string[];
-}
-
-export interface PortfolioProfile {
-  id: 'conservador' | 'moderado' | 'arrojado';
-  name: string;
-  badge: string;
-  badgeBg: string;
-  badgeColor: string;
-  description: string;
-  assets: RecommendedAsset[];
-}
-
-export const RECOMMENDED_PROFILES: PortfolioProfile[] = [
-  {
-    id: 'conservador',
-    name: 'Carteira Fortaleza',
-    badge: 'Conservador / Preservação',
-    badgeBg: 'rgba(34, 197, 94, 0.15)',
-    badgeColor: 'var(--success)',
-    description: 'Foco em Renda Fixa com liquidez, títulos públicos e FIIs de tijolo/papel de alta segurança.',
-    assets: [
-      { id: 'c_rf1', ticker: 'TESOURO SELIC', name: 'Tesouro Selic', category: 'Renda Fixa', currentPrice: 14850.00, maxPrice: 0, dy: 10.5, plPvP: '100% Selic', targetWeight: 30, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Reserva de liquidez com risco soberano.' },
-      { id: 'c_rf2', ticker: 'IPCA+ 2032', name: 'Tesouro IPCA+ 2032', category: 'Renda Fixa', currentPrice: 3120.00, maxPrice: 0, dy: 6.2, plPvP: 'IPCA + 6.2%', targetWeight: 15, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Proteção contra inflação.' },
-      { id: 'c_rf3', ticker: 'IPCA+ LONGO', name: 'Tesouro IPCA+ Longo Prazo', category: 'Renda Fixa', currentPrice: 1200.00, maxPrice: 0, dy: 6.5, plPvP: 'IPCA + 6.5%', targetWeight: 5, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Marcação a mercado.' },
-      { id: 'c_rf4', ticker: 'CDB 100% CDI', name: 'CDB 100%+ CDI', category: 'Renda Fixa', currentPrice: 1000.00, maxPrice: 0, dy: 10.5, plPvP: '100% CDI', targetWeight: 5, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Rendimento pós-fixado.' },
-      { id: 'c_rf5', ticker: 'LCI/LCA', name: 'LCI/LCA', category: 'Renda Fixa', currentPrice: 1000.00, maxPrice: 0, dy: 9.0, plPvP: '90% CDI', targetWeight: 5, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Isento de IR.' },
-      
-      { id: 'c_fii1', ticker: 'KNCR11', name: 'Kinea Rendimentos', category: 'FIIs', currentPrice: 101.80, maxPrice: 106.00, dy: 12.1, plPvP: '1.01x P/VP', targetWeight: 5, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Recebíveis / Papel' },
-      { id: 'c_fii2', ticker: 'MXRF11', name: 'Maxi Renda', category: 'FIIs', currentPrice: 10.30, maxPrice: 11.00, dy: 13.2, plPvP: '1.03x P/VP', targetWeight: 4, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Recebíveis / Híbrido' },
-      { id: 'c_fii3', ticker: 'HGLG11', name: 'CSHG Logística', category: 'FIIs', currentPrice: 161.50, maxPrice: 172.00, dy: 8.9, plPvP: '0.98x P/VP', targetWeight: 3, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Logística' },
-      { id: 'c_fii4', ticker: 'XPLG11', name: 'XP Log', category: 'FIIs', currentPrice: 105.20, maxPrice: 110.00, dy: 8.5, plPvP: '0.95x P/VP', targetWeight: 2, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Logística' },
-      { id: 'c_fii5', ticker: 'XPML11', name: 'XP Malls', category: 'FIIs', currentPrice: 115.40, maxPrice: 120.00, dy: 8.2, plPvP: '0.98x P/VP', targetWeight: 1, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Shoppings' },
-
-      { id: 'c_ac1', ticker: 'ITUB4', name: 'Itaú Unibanco', category: 'Ações', currentPrice: 32.40, maxPrice: 38.00, dy: 6.8, plPvP: '8.2x P/L', targetWeight: 4, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Bancos' },
-      { id: 'c_ac2', ticker: 'BBSE3', name: 'BB Seguridade', category: 'Ações', currentPrice: 33.20, maxPrice: 38.00, dy: 9.5, plPvP: '8.5x P/L', targetWeight: 3, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Seguros' },
-      { id: 'c_ac3', ticker: 'TAEE11', name: 'Taesa', category: 'Ações', currentPrice: 35.80, maxPrice: 40.00, dy: 10.2, plPvP: '1.8x P/VP', targetWeight: 3, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Energia' },
-      { id: 'c_ac4', ticker: 'SBSP3', name: 'Sabesp', category: 'Ações', currentPrice: 75.20, maxPrice: 85.00, dy: 3.5, plPvP: '1.5x P/VP', targetWeight: 3, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Saneamento' },
-      { id: 'c_ac5', ticker: 'TIMS3', name: 'TIM', category: 'Ações', currentPrice: 18.50, maxPrice: 22.00, dy: 6.5, plPvP: '12x P/L', targetWeight: 1, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Telecom' },
-      { id: 'c_ac6', ticker: 'VIVT3', name: 'Telefônica Brasil', category: 'Ações', currentPrice: 52.40, maxPrice: 60.00, dy: 7.8, plPvP: '13.0x P/L', targetWeight: 1, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Telecom' },
-
-      { id: 'c_int1', ticker: 'WRLD11', name: 'Investo Global', category: 'Internacional', currentPrice: 85.20, maxPrice: 95.00, dy: 1.2, plPvP: '20x P/L', targetWeight: 5, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Ações Globais' },
-      { id: 'c_int2', ticker: 'BOVA11', name: 'iShares Ibovespa', category: 'Internacional', currentPrice: 125.00, maxPrice: 140.00, dy: 0, plPvP: 'N/A', targetWeight: 3, riskLevel: 'Alto', status: 'COMPRAR', thesis: 'Ibovespa' },
-      { id: 'c_int3', ticker: 'IVVB11', name: 'iShares S&P 500', category: 'Internacional', currentPrice: 298.50, maxPrice: 320.00, dy: 1.4, plPvP: '22x P/L', targetWeight: 2, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'S&P 500' }
-    ]
-  },
-  {
-    id: 'moderado',
-    name: 'Carteira Equilíbrio',
-    badge: 'Moderado / Balanciado',
-    badgeBg: 'rgba(59, 130, 246, 0.15)',
-    badgeColor: '#3b82f6',
-    description: 'Combinação ideal entre Renda Fixa, FIIs pagadores de dividendos e Ações resilientes de valor.',
-    assets: [
-      { id: 'm_rf1', ticker: 'TESOURO SELIC', name: 'Tesouro Selic', category: 'Renda Fixa', currentPrice: 14850.00, maxPrice: 0, dy: 10.5, plPvP: '100% Selic', targetWeight: 15, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Reserva de liquidez com risco soberano.' },
-      { id: 'm_rf2', ticker: 'IPCA+ 2032', name: 'Tesouro IPCA+ 2032', category: 'Renda Fixa', currentPrice: 3120.00, maxPrice: 0, dy: 6.2, plPvP: 'IPCA + 6.2%', targetWeight: 8, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Proteção contra inflação.' },
-      { id: 'm_rf3', ticker: 'IPCA+ LONGO', name: 'Tesouro IPCA+ Longo Prazo', category: 'Renda Fixa', currentPrice: 1200.00, maxPrice: 0, dy: 6.5, plPvP: 'IPCA + 6.5%', targetWeight: 5, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Marcação a mercado.' },
-      { id: 'm_rf4', ticker: 'CDB 100% CDI', name: 'CDB 100%+ CDI', category: 'Renda Fixa', currentPrice: 1000.00, maxPrice: 0, dy: 10.5, plPvP: '100% CDI', targetWeight: 4, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Rendimento pós-fixado.' },
-      { id: 'm_rf5', ticker: 'LCI/LCA', name: 'LCI/LCA', category: 'Renda Fixa', currentPrice: 1000.00, maxPrice: 0, dy: 9.0, plPvP: '90% CDI', targetWeight: 3, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Isento de IR.' },
-      
-      { id: 'm_fii1', ticker: 'KNCR11', name: 'Kinea Rendimentos', category: 'FIIs', currentPrice: 101.80, maxPrice: 106.00, dy: 12.1, plPvP: '1.01x P/VP', targetWeight: 4, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Recebíveis / Papel' },
-      { id: 'm_fii2', ticker: 'MXRF11', name: 'Maxi Renda', category: 'FIIs', currentPrice: 10.30, maxPrice: 11.00, dy: 13.2, plPvP: '1.03x P/VP', targetWeight: 3, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Recebíveis / Híbrido' },
-      { id: 'm_fii3', ticker: 'HGLG11', name: 'CSHG Logística', category: 'FIIs', currentPrice: 161.50, maxPrice: 172.00, dy: 8.9, plPvP: '0.98x P/VP', targetWeight: 4, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Logística' },
-      { id: 'm_fii4', ticker: 'XPLG11', name: 'XP Log', category: 'FIIs', currentPrice: 105.20, maxPrice: 110.00, dy: 8.5, plPvP: '0.95x P/VP', targetWeight: 2, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Logística' },
-      { id: 'm_fii5', ticker: 'XPML11', name: 'XP Malls', category: 'FIIs', currentPrice: 115.40, maxPrice: 120.00, dy: 8.2, plPvP: '0.98x P/VP', targetWeight: 2, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Shoppings' },
-
-      { id: 'm_ac1', ticker: 'ITUB4', name: 'Itaú Unibanco', category: 'Ações', currentPrice: 32.40, maxPrice: 38.00, dy: 6.8, plPvP: '8.2x P/L', targetWeight: 8, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Bancos' },
-      { id: 'm_ac2', ticker: 'BBSE3', name: 'BB Seguridade', category: 'Ações', currentPrice: 33.20, maxPrice: 38.00, dy: 9.5, plPvP: '8.5x P/L', targetWeight: 6, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Seguros' },
-      { id: 'm_ac3', ticker: 'TAEE11', name: 'Taesa', category: 'Ações', currentPrice: 35.80, maxPrice: 40.00, dy: 10.2, plPvP: '1.8x P/VP', targetWeight: 7, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Energia' },
-      { id: 'm_ac4', ticker: 'SBSP3', name: 'Sabesp', category: 'Ações', currentPrice: 75.20, maxPrice: 85.00, dy: 3.5, plPvP: '1.5x P/VP', targetWeight: 7, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Saneamento' },
-      { id: 'm_ac5', ticker: 'TIMS3', name: 'TIM', category: 'Ações', currentPrice: 18.50, maxPrice: 22.00, dy: 6.5, plPvP: '12x P/L', targetWeight: 4, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Telecom' },
-      { id: 'm_ac6', ticker: 'VIVT3', name: 'Telefônica Brasil', category: 'Ações', currentPrice: 52.40, maxPrice: 60.00, dy: 7.8, plPvP: '13.0x P/L', targetWeight: 3, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Telecom' },
-
-      { id: 'm_int1', ticker: 'WRLD11', name: 'Investo Global', category: 'Internacional', currentPrice: 85.20, maxPrice: 95.00, dy: 1.2, plPvP: '20x P/L', targetWeight: 8, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Ações Globais' },
-      { id: 'm_int2', ticker: 'BOVA11', name: 'iShares Ibovespa', category: 'Internacional', currentPrice: 125.00, maxPrice: 140.00, dy: 0, plPvP: 'N/A', targetWeight: 4, riskLevel: 'Alto', status: 'COMPRAR', thesis: 'Ibovespa' },
-      { id: 'm_int3', ticker: 'IVVB11', name: 'iShares S&P 500', category: 'Internacional', currentPrice: 298.50, maxPrice: 320.00, dy: 1.4, plPvP: '22x P/L', targetWeight: 3, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'S&P 500' }
-    ]
-  },
-  {
-    id: 'arrojado',
-    name: 'Carteira Expansão & Alpha',
-    badge: 'Arrojado / Crescimento',
-    badgeBg: 'rgba(234, 179, 8, 0.15)',
-    badgeColor: 'var(--brand-primary)',
-    description: 'Foco total em valorização de capital no longo prazo com Ações, Crescimento e ativos globais.',
-    assets: [
-      { id: 'a_rf1', ticker: 'TESOURO SELIC', name: 'Tesouro Selic', category: 'Renda Fixa', currentPrice: 14850.00, maxPrice: 0, dy: 10.5, plPvP: '100% Selic', targetWeight: 5, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Reserva de liquidez com risco soberano.' },
-      { id: 'a_rf2', ticker: 'IPCA+ 2032', name: 'Tesouro IPCA+ 2032', category: 'Renda Fixa', currentPrice: 3120.00, maxPrice: 0, dy: 6.2, plPvP: 'IPCA + 6.2%', targetWeight: 5, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Proteção contra inflação.' },
-      { id: 'a_rf3', ticker: 'IPCA+ LONGO', name: 'Tesouro IPCA+ Longo Prazo', category: 'Renda Fixa', currentPrice: 1200.00, maxPrice: 0, dy: 6.5, plPvP: 'IPCA + 6.5%', targetWeight: 3, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Marcação a mercado.' },
-      { id: 'a_rf4', ticker: 'CDB 100% CDI', name: 'CDB 100%+ CDI', category: 'Renda Fixa', currentPrice: 1000.00, maxPrice: 0, dy: 10.5, plPvP: '100% CDI', targetWeight: 1, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Rendimento pós-fixado.' },
-      { id: 'a_rf5', ticker: 'LCI/LCA', name: 'LCI/LCA', category: 'Renda Fixa', currentPrice: 1000.00, maxPrice: 0, dy: 9.0, plPvP: '90% CDI', targetWeight: 1, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Isento de IR.' },
-      
-      { id: 'a_fii1', ticker: 'KNCR11', name: 'Kinea Rendimentos', category: 'FIIs', currentPrice: 101.80, maxPrice: 106.00, dy: 12.1, plPvP: '1.01x P/VP', targetWeight: 3, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Recebíveis / Papel' },
-      { id: 'a_fii2', ticker: 'MXRF11', name: 'Maxi Renda', category: 'FIIs', currentPrice: 10.30, maxPrice: 11.00, dy: 13.2, plPvP: '1.03x P/VP', targetWeight: 2, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Recebíveis / Híbrido' },
-      { id: 'a_fii3', ticker: 'HGLG11', name: 'CSHG Logística', category: 'FIIs', currentPrice: 161.50, maxPrice: 172.00, dy: 8.9, plPvP: '0.98x P/VP', targetWeight: 4, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Logística' },
-      { id: 'a_fii4', ticker: 'XPLG11', name: 'XP Log', category: 'FIIs', currentPrice: 105.20, maxPrice: 110.00, dy: 8.5, plPvP: '0.95x P/VP', targetWeight: 3, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Logística' },
-      { id: 'a_fii5', ticker: 'XPML11', name: 'XP Malls', category: 'FIIs', currentPrice: 115.40, maxPrice: 120.00, dy: 8.2, plPvP: '0.98x P/VP', targetWeight: 3, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Shoppings' },
-
-      { id: 'a_ac1', ticker: 'ITUB4', name: 'Itaú Unibanco', category: 'Ações', currentPrice: 32.40, maxPrice: 38.00, dy: 6.8, plPvP: '8.2x P/L', targetWeight: 10, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Bancos' },
-      { id: 'a_ac2', ticker: 'BBSE3', name: 'BB Seguridade', category: 'Ações', currentPrice: 33.20, maxPrice: 38.00, dy: 9.5, plPvP: '8.5x P/L', targetWeight: 7, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Seguros' },
-      { id: 'a_ac3', ticker: 'TAEE11', name: 'Taesa', category: 'Ações', currentPrice: 35.80, maxPrice: 40.00, dy: 10.2, plPvP: '1.8x P/VP', targetWeight: 8, riskLevel: 'Baixo', status: 'COMPRAR', thesis: 'Energia' },
-      { id: 'a_ac4', ticker: 'SBSP3', name: 'Sabesp', category: 'Ações', currentPrice: 75.20, maxPrice: 85.00, dy: 3.5, plPvP: '1.5x P/VP', targetWeight: 8, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Saneamento' },
-      { id: 'a_ac5', ticker: 'TIMS3', name: 'TIM', category: 'Ações', currentPrice: 18.50, maxPrice: 22.00, dy: 6.5, plPvP: '12x P/L', targetWeight: 6, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Telecom' },
-      { id: 'a_ac6', ticker: 'VIVT3', name: 'Telefônica Brasil', category: 'Ações', currentPrice: 52.40, maxPrice: 60.00, dy: 7.8, plPvP: '13.0x P/L', targetWeight: 6, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Telecom' },
-
-      { id: 'a_int1', ticker: 'WRLD11', name: 'Investo Global', category: 'Internacional', currentPrice: 85.20, maxPrice: 95.00, dy: 1.2, plPvP: '20x P/L', targetWeight: 12, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'Ações Globais' },
-      { id: 'a_int2', ticker: 'BOVA11', name: 'iShares Ibovespa', category: 'Internacional', currentPrice: 125.00, maxPrice: 140.00, dy: 0, plPvP: 'N/A', targetWeight: 6, riskLevel: 'Alto', status: 'COMPRAR', thesis: 'Ibovespa' },
-      { id: 'a_int3', ticker: 'IVVB11', name: 'iShares S&P 500', category: 'Internacional', currentPrice: 298.50, maxPrice: 320.00, dy: 1.4, plPvP: '22x P/L', targetWeight: 7, riskLevel: 'Médio', status: 'COMPRAR', thesis: 'S&P 500' }
-    ]
-  }
-];
+export { AFIC_RECOMMENDED_PORTFOLIO, RECOMMENDED_PROFILES };
+export type { RecommendedAsset, PortfolioProfile };
 
 
 export const RecommendedPortfolio: React.FC = () => {
@@ -156,27 +40,17 @@ export const RecommendedPortfolio: React.FC = () => {
   const [isSimulatorOpen, setIsSimulatorOpen] = useState<boolean>(false);
   const [livePrices, setLivePrices] = useState<Record<string, number>>({});
   
-  // Assets state
-  const [selectedProfileId, setSelectedProfileId] = useState<'conservador' | 'moderado' | 'arrojado'>('moderado');
+  // Assets state (perfil único oficial AFIC — Balanceado Acumulação)
   const [clientAssets, setClientAssets] = useState<ClientAsset[]>([]);
-  const [assets, setAssets] = useState<RecommendedAsset[]>(RECOMMENDED_PROFILES[1].assets);
+  const [assets, setAssets] = useState<RecommendedAsset[]>(AFIC_RECOMMENDED_PORTFOLIO.assets);
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
-  const handleSelectProfile = (profileId: 'conservador' | 'moderado' | 'arrojado') => {
-    setSelectedProfileId(profileId);
-    const profile = RECOMMENDED_PROFILES.find(p => p.id === profileId);
-    if (profile) {
-      setAssets(profile.assets);
-      toast.success(`Carteira carregada: ${profile.name}`);
-    }
-  };
-
-  // Fetch live prices for current assets
+  // Fetch live prices apenas para ativos negociados na B3 (Ações e FIIs)
   useEffect(() => {
     const fetchPrices = async () => {
       const tickersToFetch = assets
-        .filter(a => a.category !== 'Renda Fixa' && a.category !== 'Cripto')
+        .filter(a => a.category === 'Ações' || a.category === 'FIIs')
         .map(a => a.ticker);
 
       if (tickersToFetch.length > 0) {
@@ -429,7 +303,7 @@ export const RecommendedPortfolio: React.FC = () => {
         </button>
 
         <button
-          onClick={() => navigate('/client/education')}
+          onClick={() => navigate(role === 'consultant' ? '/consultor/academia' : '/client/premium/academia')}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -517,57 +391,59 @@ export const RecommendedPortfolio: React.FC = () => {
             </div>
           </div>
 
-          {/* Seleção de Perfil de Investidor */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <label style={{ fontSize: '0.8rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)' }}>
-              Selecione o Perfil de Investimento:
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
-              {RECOMMENDED_PROFILES.map(profile => {
-                const isSelected = profile.id === selectedProfileId;
-                return (
-                  <Card 
-                    key={profile.id}
-                    onClick={() => handleSelectProfile(profile.id)}
-                    style={{ 
-                      padding: '1.1rem 1.25rem', 
-                      cursor: 'pointer',
-                      border: isSelected ? '2px solid var(--brand-primary)' : '1px solid var(--border-color)',
-                      background: isSelected ? 'rgba(234, 179, 8, 0.05)' : 'var(--bg-card)',
-                      transition: 'all 0.2s ease',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.4rem',
-                      position: 'relative'
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ 
-                        fontSize: '0.75rem', 
-                        fontWeight: 800, 
-                        padding: '0.2rem 0.6rem', 
-                        borderRadius: 'var(--r-full)', 
-                        background: profile.badgeBg, 
-                        color: profile.badgeColor 
-                      }}>
-                        {profile.badge}
-                      </span>
-                      {isSelected && (
-                        <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--brand-primary)' }}>
-                          ✓ Ativa
-                        </span>
-                      )}
-                    </div>
-                    <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '0.2rem' }}>
-                      {profile.name}
-                    </h3>
-                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.4 }}>
-                      {profile.description}
-                    </p>
-                  </Card>
-                );
-              })}
-            </div>
+          {/* Política Oficial AFIC — Perfil Único Balanceado Acumulação (50% RF / 50% RV) */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <Card style={{ padding: '1.25rem 1.5rem', border: '1px solid var(--border-brand)', background: 'linear-gradient(135deg, rgba(234, 179, 8, 0.06) 0%, var(--bg-card) 100%)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
+                <div>
+                  <span style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                    padding: '0.2rem 0.65rem',
+                    borderRadius: 'var(--r-full)',
+                    background: AFIC_RECOMMENDED_PORTFOLIO.badgeBg,
+                    color: AFIC_RECOMMENDED_PORTFOLIO.badgeColor,
+                  }}>
+                    {AFIC_RECOMMENDED_PORTFOLIO.badge}
+                  </span>
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', margin: '0.45rem 0 0.25rem' }}>
+                    {AFIC_RECOMMENDED_PORTFOLIO.name}
+                  </h3>
+                  <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                    {AFIC_RECOMMENDED_PORTFOLIO.description}
+                  </p>
+                </div>
+              </div>
+
+              {/* Alocação alvo por classe (clicável para filtrar) */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.65rem' }}>
+                {AFIC_RECOMMENDED_PORTFOLIO.classTargets.map((ct) => {
+                  const isActiveCat = selectedCategory === ct.category;
+                  return (
+                    <button
+                      key={ct.category}
+                      type="button"
+                      onClick={() => setSelectedCategory(isActiveCat ? 'Todos' : ct.category)}
+                      style={{
+                        textAlign: 'left',
+                        padding: '0.7rem 0.85rem',
+                        borderRadius: 'var(--r-md)',
+                        border: isActiveCat ? '1.5px solid var(--brand-primary)' : '1px solid var(--border-color)',
+                        background: isActiveCat ? 'rgba(234, 179, 8, 0.12)' : 'var(--bg-input)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                        {ct.label}
+                      </div>
+                      <div style={{ fontSize: '1.2rem', fontWeight: 900, color: isActiveCat ? 'var(--brand-primary)' : 'var(--text-primary)', marginTop: '0.15rem' }}>
+                        {ct.weight}%
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </Card>
 
             {/* Banner Simulação de Aporte */}
             <div style={{
@@ -597,10 +473,10 @@ export const RecommendedPortfolio: React.FC = () => {
                 </div>
                 <div>
                   <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                    Pronto para aplicar a {RECOMMENDED_PROFILES.find(p => p.id === selectedProfileId)?.name}?
+                    Pronto para aplicar ou rebalancear a {AFIC_RECOMMENDED_PORTFOLIO.name}?
                   </h3>
                   <p style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
-                    Informe o valor disponível e o sistema calculará quantas cotas de cada título comprar, já atualizando a sua carteira.
+                    Informe o valor disponível para aporte e o sistema priorizará as classes abaixo da meta, partindo dos ativos que você já possui.
                   </p>
                 </div>
               </div>
@@ -629,7 +505,7 @@ export const RecommendedPortfolio: React.FC = () => {
                 Alocação Recomendada (Peso)
               </span>
               <div style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
-                {totalWeight}%
+                {Math.round(totalWeight)}%
               </div>
               <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
                 Meta de alocação total
@@ -794,9 +670,16 @@ export const RecommendedPortfolio: React.FC = () => {
                     </div>
 
                     <div>
-                      <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.75rem' }}>Peso Alvo</span>
-                      <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-                        {asset.targetWeight}%
+                      <span style={{ color: 'var(--text-muted)', display: 'block', fontSize: '0.75rem' }}>
+                        Peso na Carteira {asset.note !== undefined ? `(Nota ${asset.note})` : ''}
+                      </span>
+                      <span style={{ fontWeight: 800, color: 'var(--brand-primary)' }}>
+                        {asset.targetWeight.toFixed(2).replace('.', ',')}%
+                        {asset.classWeight !== undefined && (
+                          <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)', marginLeft: '0.35rem' }}>
+                            ({asset.classWeight.toFixed(1).replace('.', ',')}% da classe)
+                          </span>
+                        )}
                       </span>
                     </div>
                   </div>
@@ -923,7 +806,7 @@ export const RecommendedPortfolio: React.FC = () => {
       <PortfolioInvestmentSimulatorModal
         isOpen={isSimulatorOpen}
         onClose={() => setIsSimulatorOpen(false)}
-        initialProfileId={selectedProfileId}
+        initialProfileId="moderado"
         livePrices={livePrices}
         onSuccess={() => {
           setActiveTab('client');
