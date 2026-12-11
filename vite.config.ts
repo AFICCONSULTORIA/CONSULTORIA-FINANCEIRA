@@ -14,6 +14,11 @@ export default defineConfig({
       includeAssets: ['favicon.svg'],
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5 MiB para suportar o gerador de PDF
+        // Após um deploy: remove caches da versão anterior e assume as abas abertas na hora,
+        // evitando servir index.html antigo que aponta para chunks inexistentes.
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
       },
       manifest: {
         name: 'Consultoria Financeira',

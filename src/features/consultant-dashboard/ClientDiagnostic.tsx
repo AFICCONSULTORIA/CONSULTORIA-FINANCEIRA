@@ -1,4 +1,5 @@
-import React, { useState, useEffect, Suspense, lazy } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
+import { lazyWithReload as lazy } from '../../lib/chunkReload';
 import { useNavigate, useParams } from 'react-router-dom';
 import { 
   ArrowLeft, Target, Shield, User, Loader2, Plus, CheckCircle, 
